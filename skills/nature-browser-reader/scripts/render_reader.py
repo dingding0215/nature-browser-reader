@@ -1,0 +1,1025 @@
+"""Render a nature-reader source map and reading guide as a single offline HTML."""
+
+import argparse
+import base64
+import hashlib
+from html import escape
+import json
+import math
+from pathlib import Path
+import re
+from urllib.parse import quote
+
+
+TEMPLATE = Path(__file__).resolve().parents[1] / "assets" / "reader.html"
+SCRIPT = TEMPLATE.with_name("reader.js")
+SOURCE_ID = re.compile(r"[A-Za-z][A-Za-z0-9_-]*")
+PLACEHOLDER = re.compile(r"@@([A-Z_]+)@@")
+DOI_PATTERN = re.compile(r"10\.\d{4,9}/[^\s<>\"']+", re.IGNORECASE)
+CHART_TYPES = {"column", "bar", "stacked"}
+SERIES_COLORS = 14
+
+
+# ---------------------------------------------------------------- input helpers
+
+def read_object(path):
+    try:
+        data = json.loads(path.read_text(encoding="utf-8-sig"))
+    except json.JSONDecodeError as error:
+        raise ValueError(f"{path.name}: {error}") from error
+    if not isinstance(data, dict):
+        raise ValueError(f"{path.name} must contain a JSON object")
+    return data
+
+
+def field(record, name):
+    value = record.get(name)
+    if value is None:
+        return ""
+    if not isinstance(value, str):
+        raise ValueError(f"{name} must be text")
+    return value.strip()
+
+
+def label(zh, en):
+    return {"zh": zh, "en": en}
+
+
+def localized(value, context, optional=False):
+    # First-version guides used plain Chinese strings.
+    if isinstance(value, str):
+        value = {"zh": value}
+    if value is None and optional:
+        return {}
+    if not isinstance(value, dict):
+        raise ValueError(f"{context} must be text or a zh/en object")
+    result = {lang: field(value, lang) for lang in ("zh", "en")}
+    if not optional and not any(result.values()):
+        raise ValueError(f"{context} needs text")
+    return result
+
+
+def objects(value, context, required=False):
+    if value is None and not required:
+        return []
+    if not isinstance(value, list) or (required and not value):
+        expected = "a non-empty array" if required else "an array"
+        raise ValueError(f"{context} needs {expected}")
+    if not all(isinstance(entry, dict) for entry in value):
+        raise ValueError(f"{context} entries must be objects")
+    return value
+
+
+def text_list(value):
+    """Accept a string, a list of strings, or a zh/en object; return a zh/en dict."""
+    if isinstance(value, list):
+        joined = "; ".join(item.strip() for item in value if isinstance(item, str) and item.strip())
+        return label(joined, joined)
+    if isinstance(value, str):
+        return label(value.strip(), value.strip())
+    if isinstance(value, dict):
+        return localized(value, "paper text", optional=True)
+    return {}
+
+
+# ---------------------------------------------------------------- HTML helpers
+
+def bilingual(texts, css_class=""):
+    """Content text: bilingual view shows both languages."""
+    parts = []
+    for language, html_lang in (("zh", "zh-Hans"), ("en", "en")):
+        value = texts.get(language)
+        if value:
+            cls = f' class="{css_class}"' if css_class else ""
+            parts.append(f'<span{cls} data-content-lang="{language}" lang="{html_lang}">{escape(value)}</span>')
+    return "".join(parts)
+
+
+def ui(zh, en=None, raw=False):
+    """Interface text: Chinese in bilingual and Chinese views, English in the English view."""
+    en = en if en else zh
+    zh = zh if zh else en
+    if not raw:
+        zh, en = escape(zh), escape(en)
+    if zh == en:
+        return zh
+    return f'<span data-ui="zh">{zh}</span><span data-ui="en">{en}</span>'
+
+
+def ui_texts(texts):
+    return ui(texts.get("zh", ""), texts.get("en", ""))
+
+
+def paragraph(content, css="card-body"):
+    return f'<div class="{css}">{bilingual(content)}</div>' if any(content.values()) else ""
+
+
+def analogy(content):
+    if not any(content.values()):
+        return ""
+    tag = ui("现实对比情境（假设场景）", "Everyday analogy (hypothetical)")
+    return f'<div class="analogy"><span class="analogy-tag">{tag}</span>{paragraph(content)}</div>'
+
+
+def empty(zh, en):
+    return f'<p class="reader-empty">{ui(zh, en)}</p>'
+
+
+def plain_title(texts):
+    zh, en = texts.get("zh", ""), texts.get("en", "")
+    if zh and en and zh != en:
+        return f"{zh} / {en}"
+    return zh or en
+
+
+# ---------------------------------------------------------------- source blocks
+
+def source_label(block):
+    page = block.get("page")
+    block_id = block["id"]
+    texts = label(block_id, block_id)
+    if type(page) is int and page > 0:
+        texts = label(f"第 {page} 页 · {block_id}", f"p. {page} · {block_id}")
+    if block.get("confidence") == "low":
+        texts["zh"] += " · 待核对"
+        texts["en"] += " · Verify"
+    return texts
+
+
+def source_blocks(source_map):
+    records = source_map.get("blocks")
+    if not isinstance(records, list) or not records:
+        raise ValueError("source_map.json needs a non-empty blocks array")
+
+    blocks = {}
+    for record in records:
+        if not isinstance(record, dict):
+            raise ValueError("each source block must be an object")
+        block_id = field(record, "id")
+        if not SOURCE_ID.fullmatch(block_id):
+            raise ValueError(f"invalid source block ID: {block_id!r}")
+        if block_id in blocks:
+            raise ValueError(f"duplicate source block ID: {block_id}")
+        blocks[block_id] = {
+            **record,
+            "id": block_id,
+            "original_text": field(record, "original_text"),
+            "translation": field(record, "translation"),
+        }
+    return blocks
+
+
+class Glossary:
+    """Underline the first use of each glossary term in every block."""
+
+    def __init__(self, source_map):
+        self.entries = []
+        for index, entry in enumerate(objects(source_map.get("glossary"), "glossary")):
+            term = field(entry, "term")
+            translation = field(entry, "translation")
+            if not term and not translation:
+                continue
+            note = localized(entry.get("note"), f"glossary {term} note", optional=True)
+            self.entries.append({"term": term, "translation": translation, "note": note})
+        self.original = self._pattern("term", english=True)
+        self.translated = self._pattern("translation", english=False)
+
+    def _pattern(self, key, english):
+        alternatives = []
+        order = sorted(range(len(self.entries)), key=lambda i: -len(self.entries[i][key]))
+        for index in order:
+            value = self.entries[index][key]
+            if len(value) < 2:
+                continue
+            body = re.escape(escape(value))
+            if english:
+                group = "(?:" if value.isupper() else "(?i:"
+                body = f"(?<![A-Za-z0-9]){group}{body})(?![A-Za-z0-9])"
+            alternatives.append(f"(?P<g{index}>{body})")
+        return re.compile("|".join(alternatives)) if alternatives else None
+
+    def annotate(self, escaped_text, original):
+        pattern = self.original if original else self.translated
+        if pattern is None:
+            return escaped_text
+        used = set()
+
+        def wrap(match):
+            index = int(match.lastgroup[1:])
+            if index in used:
+                return match.group(0)
+            used.add(index)
+            return f'<span class="term" data-term="{index}" tabindex="0">{match.group(0)}</span>'
+
+        return pattern.sub(wrap, escaped_text)
+
+    def data(self):
+        return [{"term": e["term"], "translation": e["translation"], "note": e["note"]} for e in self.entries]
+
+
+class Figures:
+    """Embed each figure once and let later copies reuse the same image."""
+
+    def __init__(self, source_map, source_root):
+        self.records = {}
+        for figure in objects(source_map.get("figures"), "source_map.json figures"):
+            fig_id = field(figure, "id")
+            if not SOURCE_ID.fullmatch(fig_id) or fig_id in self.records:
+                raise ValueError(f"invalid or duplicate figure ID: {fig_id!r}")
+            self.records[fig_id] = figure
+        self.root = source_root
+        self.embedded = set()
+
+    def by_caption(self, block_id):
+        return [f for f in self.records.values() if field(f, "caption_id") == block_id]
+
+    def after(self, block_id, captions):
+        return [
+            f for f in self.records.values()
+            if field(f, "placed_after") == block_id and field(f, "caption_id") not in captions
+        ]
+
+    def image(self, figure):
+        fig_id = figure["id"]
+        alt = escape(field(figure, "alt_text") or fig_id)
+        if fig_id in self.embedded:
+            return f'<img data-same-as="{fig_id}" alt="{alt}" loading="lazy" data-zoom="{fig_id}">'
+        src = image_data(field(figure, "image_path"), self.root)
+        if not src:
+            return empty("原图未能嵌入。", "Original figure unavailable in this file.")
+        self.embedded.add(fig_id)
+        return f'<img id="figimg-{fig_id}" src="{src}" alt="{alt}" loading="lazy" data-zoom="{fig_id}">'
+
+
+def image_data(path_text, source_root):
+    if not path_text or source_root is None:
+        return ""
+    try:
+        path = source_root / path_text
+        if not path.is_relative_to(source_root):
+            return ""
+        path = path.resolve()
+        if not path.is_relative_to(source_root):
+            return ""
+        data = path.read_bytes()
+    except (OSError, ValueError):
+        return ""
+    formats = {
+        b"\x89PNG\r\n\x1a\n": "png",
+        b"\xff\xd8\xff": "jpeg",
+        b"GIF87a": "gif",
+        b"GIF89a": "gif",
+    }
+    for signature, extension in formats.items():
+        if data.startswith(signature):
+            break
+    else:
+        if data[:4] == b"RIFF" and data[8:12] == b"WEBP":
+            extension = "webp"
+        elif data.lstrip()[:5] in (b"<?xml", b"<svg ") and b"<script" not in data.lower():
+            extension = "svg+xml"
+        else:
+            return ""
+    payload = base64.b64encode(data).decode("ascii")
+    return f"data:image/{extension};base64,{payload}"
+
+
+def equations_by_id(source_map):
+    found = {}
+    for entry in objects(source_map.get("equations"), "source_map.json equations"):
+        eq_id = field(entry, "id")
+        if not SOURCE_ID.fullmatch(eq_id) or eq_id in found:
+            raise ValueError(f"invalid or duplicate equation ID: {eq_id!r}")
+        found[eq_id] = entry
+    return found
+
+
+def insert_standalone_equations(ordered, blocks, equations):
+    """Equations that are not blocks but name a placed_after block become their own blocks."""
+    linked = set(blocks)
+    for block in ordered:
+        linked.update(ref for ref in block.get("refs") or [] if isinstance(ref, str))
+    for eq_id, entry in equations.items():
+        anchor = field(entry, "placed_after")
+        if eq_id in linked or anchor not in blocks or not field(entry, "latex"):
+            continue
+        block = {
+            "id": eq_id, "type": "equation", "page": entry.get("page"),
+            "original_text": field(entry, "latex"), "translation": "",
+            "confidence": entry.get("confidence"),
+        }
+        blocks[eq_id] = block
+        ordered.insert(ordered.index(blocks[anchor]) + 1, block)
+
+
+def block_actions(block):
+    block_id = block["id"]
+    return (
+        f'<div class="block-actions"><a class="source-label" href="#source-{block_id}">{bilingual(source_label(block))}</a>'
+        f'<span class="block-tools">'
+        f'<button type="button" class="mini-button" data-read-block="{block_id}">{ui("精读", "Explain")}</button>'
+        f'<button type="button" class="mini-button" data-note-block="{block_id}">{ui("笔记", "Note")}</button>'
+        f'<button type="button" class="mini-button" data-copy-block="{block_id}">{ui("复制", "Copy")}</button>'
+        f'</span></div>'
+    )
+
+
+def render_equation(block, equations):
+    block_id = block["id"]
+    entry = equations.get(block_id)
+    if entry is None:
+        entry = next((equations[r] for r in block.get("refs") or [] if r in equations), {})
+    latex = field(entry, "latex") or block["original_text"]
+    number = field(entry, "equation_number") if entry else ""
+    confidence = entry.get("confidence") or block.get("confidence")
+    flag = f'<span class="low-confidence">{ui("低置信转写", "Low-confidence transcription")}</span>' if confidence == "low" else ""
+    number_html = f'<span class="equation-number">({escape(number)})</span>' if number else '<span></span>'
+    crop = image_data(field(entry, "image_path"), Figures.root_for_equations) if entry else ""
+    image = f'<img class="equation-image" src="{crop}" alt="Equation {escape(number or block_id)}">' if crop else ""
+    note = paragraph(label(block["translation"], ""), "translation-note") if block["translation"] else ""
+    return (
+        f'<section class="source-block source-equation" id="block-{block_id}" data-source-block="{block_id}" data-page="{block.get("page") or ""}">'
+        f'{block_actions(block)}'
+        f'<div class="equation-row" id="source-{block_id}" tabindex="-1"><div class="equation-tex" data-latex="{escape(latex)}"><code>{escape(latex)}</code>{flag}</div>{number_html}</div>'
+        f'{image}{note}</section>'
+    )
+
+
+def render_block(block, glossary, figures, equations):
+    block_id = block["id"]
+    kind = block.get("type") or "paragraph"
+    if kind == "equation":
+        return render_equation(block, equations)
+    original = glossary.annotate(escape(block["original_text"]), True) or ui("此段原文未收录。", "Original passage unavailable.")
+    translation = glossary.annotate(escape(block["translation"]), False) or ui("此段译文未收录。", "Translation unavailable.")
+    page = block.get("page") or ""
+    css = {"heading": "source-heading", "caption": "source-caption", "table": "source-table",
+           "table_row": "source-table", "note": "source-note"}.get(kind, "source-paragraph")
+    if kind == "heading":
+        body = (
+            f'<h2 class="heading-row"><span class="original" id="source-{block_id}" tabindex="-1" data-content-lang="en" lang="en">{original}</span>'
+            f'<span class="translation" id="translation-{block_id}" tabindex="-1" data-content-lang="zh" lang="zh-Hans">{translation}</span></h2>'
+        )
+    else:
+        body = (
+            f'<div class="bi-pair"><div class="original" id="source-{block_id}" tabindex="-1" data-content-lang="en" lang="en">{original}</div>'
+            f'<div class="translation" id="translation-{block_id}" tabindex="-1" data-content-lang="zh" lang="zh-Hans">{translation}</div></div>'
+        )
+    pictures = ""
+    for figure in figures.by_caption(block_id):
+        pictures += (
+            f'<figure class="source-figure" id="figure-{figure["id"]}"><span class="figure-id">{escape(figure["id"])}</span>'
+            f'{figures.image(figure)}<span class="figure-hint">{ui("点击看大图", "Click to enlarge")}</span></figure>'
+        )
+    html = (
+        f'<section class="source-block {css}" id="block-{block_id}" data-source-block="{block_id}" data-page="{page}">'
+        f'{block_actions(block)}{pictures}{body}</section>'
+    )
+    for figure in figures.after(block_id, figures.caption_ids):
+        html += (
+            f'<figure class="source-figure" id="figure-{figure["id"]}"><span class="figure-id">{escape(figure["id"])}</span>'
+            f'{figures.image(figure)}<span class="figure-hint">{ui("点击看大图", "Click to enlarge")}</span></figure>'
+        )
+    return html
+
+
+def evidence(sources, blocks, context):
+    if not isinstance(sources, list) or not sources or not all(isinstance(s, str) for s in sources):
+        raise ValueError(f"{context} needs one or more source IDs")
+    selected = []
+    for block_id in dict.fromkeys(sources):
+        if block_id not in blocks:
+            raise ValueError(f"{context} cites unknown source block: {block_id}")
+        if not blocks[block_id]["original_text"]:
+            raise ValueError(f"{context} cites a block with no original text: {block_id}")
+        selected.append(blocks[block_id])
+    return selected
+
+
+def source_links(selected):
+    if not selected:
+        return ""
+    items = [
+        f'<li><a href="#source-{block["id"]}">{bilingual(source_label(block))}</a></li>'
+        for block in selected
+    ]
+    return f'<ul class="source-links">{"".join(items)}</ul>'
+
+
+# ---------------------------------------------------------------- guide panels
+
+def card_title(record, context, number=None):
+    texts = localized(record.get("title"), f"{context} title")
+    if number is not None:
+        texts = {lang: f"{number}. {value}" if value else "" for lang, value in texts.items()}
+    return f"<h3>{bilingual(texts)}</h3>"
+
+
+def render_overview(guide, blocks, ordered, glossary):
+    cards = objects(guide.get("cards"), "guide.json cards", required=True)
+    html = []
+    for index, card in enumerate(cards, start=1):
+        context = f"guide card {index}"
+        title = card_title(card, context, index)
+        body = paragraph(localized(card.get("body"), f"{context} body"))
+        example = analogy(localized(card.get("analogy"), f"{context} analogy", optional=True))
+        links = source_links(evidence(card.get("sources"), blocks, context))
+        html.append(f'<article class="guide-card">{title}{body}{example}{links}</article>')
+
+    headings = [block for block in ordered if block.get("type") == "heading" and block["original_text"]]
+    if headings:
+        items = []
+        for block in headings:
+            page = block.get("page")
+            page_text = f"p.{page}" if type(page) is int else ""
+            name = bilingual(label(block["translation"], block["original_text"]))
+            items.append(f'<li><a href="#source-{block["id"]}"><span>{name}</span><small>{page_text}</small></a></li>')
+        html.append(
+            f'<nav class="section-index" aria-labelledby="section-index-title"><h3 id="section-index-title">'
+            f'{ui("章节索引", "Section index")}</h3><ul>{"".join(items)}</ul></nav>'
+        )
+    if glossary.entries:
+        rows = []
+        for index, entry in enumerate(glossary.entries):
+            note = bilingual(entry["note"]) if any(entry["note"].values()) else ""
+            rows.append(
+                f'<div><dt>{escape(entry["term"] or entry["translation"])}<span>{escape(entry["translation"] if entry["term"] else "")}</span></dt>'
+                f'<dd>{note}</dd></div>'
+            )
+        html.append(
+            f'<section class="section-index"><h3>{ui("术语表", "Glossary")}</h3>'
+            f'<dl class="glossary-list">{"".join(rows)}</dl></section>'
+        )
+    return "".join(html)
+
+
+def render_close_read(guide, blocks, ordered):
+    records = guide.get("close_read", {})
+    if not isinstance(records, dict):
+        raise ValueError("close_read must be an object keyed by source ID")
+    for block_id, record in records.items():
+        if block_id not in blocks:
+            raise ValueError(f"close_read cites unknown source block: {block_id}")
+        if not isinstance(record, dict):
+            raise ValueError(f"close_read {block_id} must be an object")
+    cards = []
+    for index, block in enumerate(ordered):
+        block_id = block["id"]
+        context = f"close_read {block_id}"
+        record = records.get(block_id, {})
+        title = localized(record.get("title"), f"{context} title", optional=True)
+        body = localized(record.get("body"), f"{context} body", optional=True)
+        example = analogy(localized(record.get("analogy"), f"{context} analogy", optional=True))
+        text = paragraph(body) or empty("此段暂无精读说明。", "No close-reading note for this passage.")
+        excerpt = ""
+        if block["original_text"] and block.get("type") not in {"heading", "equation"}:
+            short = label(block["translation"][:400], block["original_text"][:600])
+            excerpt = f'<div class="excerpt" title="点击展开 / Click to expand">{bilingual(short)}</div>'
+        heading = bilingual(title) if any(title.values()) else bilingual(label(block["translation"], block["original_text"])) if block.get("type") == "heading" else ""
+        kicker = f'<span class="card-kicker">{bilingual(source_label(block))}</span>'
+        hidden = " hidden" if index else ""
+        cards.append(
+            f'<article class="guide-card close-card" data-close-block="{block_id}"{hidden}>'
+            f'{kicker}{f"<h3>{heading}</h3>" if heading else ""}{excerpt}{text}{example}{source_links([block])}</article>'
+        )
+    return "".join(cards)
+
+
+def render_reviews(guide, blocks):
+    levels = {
+        "major": label("主要问题", "Major issue"),
+        "minor": label("次要问题", "Minor issue"),
+        "check": label("待核查", "To verify"),
+    }
+    cards = []
+    for index, card in enumerate(objects(guide.get("reviews"), "reviews"), start=1):
+        context = f"review item {index}"
+        severity = field(card, "severity")
+        if severity and severity not in levels:
+            raise ValueError(f"{context} has unknown severity: {severity}")
+        badge = f'<span class="review-severity">{bilingual(levels[severity])}</span>' if severity else "<span></span>"
+        done = f'<label class="review-done"><input type="checkbox" data-review-done="{index}"> {ui("已处理", "Resolved")}</label>'
+        title = card_title(card, context)
+        body = paragraph(localized(card.get("body"), f"{context} body"))
+        links = source_links(evidence(card.get("sources"), blocks, context))
+        cards.append(
+            f'<article class="review-card" data-review="{index}" data-severity="{severity or "none"}">'
+            f'<div class="review-top">{badge}{done}</div>{title}{body}{links}</article>'
+        )
+    return "".join(cards) or empty("暂无预生成的审稿要点。", "No prepared review points.")
+
+
+def review_data(guide):
+    result = []
+    for card in objects(guide.get("reviews"), "reviews"):
+        result.append({
+            "severity": field(card, "severity"),
+            "title": localized(card.get("title"), "review title"),
+            "body": localized(card.get("body"), "review body"),
+            "sources": [s for s in card.get("sources") or [] if isinstance(s, str)],
+        })
+    return result
+
+
+# ---------------------------------------------------------------- paper heading
+
+def bibliographic_value(paper, key):
+    value = paper.get(key)
+    if isinstance(value, str):
+        return value.strip()
+    if type(value) is int:
+        return str(value)
+    return ""
+
+
+def doi_value(paper):
+    doi = bibliographic_value(paper, "doi")
+    doi = re.sub(r"^(?:https?://(?:dx\.)?doi\.org/|doi:\s*)", "", doi, flags=re.IGNORECASE)
+    return doi if DOI_PATTERN.fullmatch(doi) else ""
+
+
+def author_list(paper):
+    authors = paper.get("authors")
+    if isinstance(authors, str):
+        authors = [name.strip() for name in re.split(r",|;|\band\b", authors)]
+    if not isinstance(authors, list):
+        return []
+    return [name.strip() for name in authors if isinstance(name, str) and name.strip()]
+
+
+def render_paper_head(paper, guide, blocks):
+    sep = '<span class="sep">•</span>'
+    items = []
+    venue = bibliographic_value(paper, "venue")
+    year = bibliographic_value(paper, "year")
+    volume = bibliographic_value(paper, "volume")
+    issue = bibliographic_value(paper, "issue")
+    pages = bibliographic_value(paper, "pages")
+    citation = " ".join(part for part in (venue, year) if part)
+    if volume:
+        citation += ("; " if citation else "") + volume + (f"({issue})" if issue else "")
+    if pages:
+        citation += (": " if volume else (", " if citation else "")) + pages
+    published = bibliographic_value(paper, "publication_date")
+    if citation or published:
+        date = ui(f"（{published} 在线发表）", f" (published {published})") if published else ""
+        items.append(escape(citation) + date)
+    doi = doi_value(paper)
+    if doi:
+        doi_url = "https://doi.org/" + quote(doi, safe="/")
+        items.append(f'<a href="{escape(doi_url)}" target="_blank" rel="noopener">DOI: {escape(doi)}</a>')
+    rank = paper.get("journal_rank")
+    if isinstance(rank, dict) and rank.get("year") is not None:
+        scheme = localized(rank.get("scheme"), "journal_rank scheme", optional=True)
+        value = localized(rank.get("value"), "journal_rank value", optional=True)
+        rank_year = bibliographic_value(rank, "year")
+        if any(scheme.values()) and any(value.values()) and rank_year:
+            items.append(
+                f'<span title="{escape(rank_year)}">'
+                f'{ui(scheme.get("zh") + value.get("zh"), (scheme.get("en") or scheme.get("zh")) + " " + (value.get("en") or value.get("zh")))}</span>'
+            )
+    count = paper.get("citation_count")
+    source = bibliographic_value(paper, "citation_source")
+    as_of = bibliographic_value(paper, "citation_as_of")
+    if type(count) is int and count >= 0 and source and as_of:
+        items.append(
+            f'<span title="{escape(as_of)}">{ui(f"{source} 引用量 {count:,}", f"{source} citations {count:,}")}</span>'
+        )
+    for index, fact in enumerate(objects(guide.get("metadata"), "metadata"), start=1):
+        context = f"metadata item {index}"
+        name = localized(fact.get("label"), f"{context} label")
+        value = localized(fact.get("value"), f"{context} value")
+        first = evidence(fact.get("sources"), blocks, context)[0]
+        items.append(
+            f'<a href="#source-{first["id"]}" title="{escape(plain_title(name))}">{ui_texts(value)}</a>'
+        )
+    venue_line = f'<p class="venue-line">{sep.join(items)}</p>' if items else ""
+
+    title = field(paper, "title")
+    title_zh = field(paper, "title_zh")
+    if title and title_zh:
+        heading = (
+            f'<span class="paper-title-en" data-content-lang="en" lang="en">{escape(title)}</span>'
+            f'<span class="paper-title-zh" data-content-lang="zh" lang="zh-Hans">{escape(title_zh)}</span>'
+        )
+    else:
+        heading = f'<span class="paper-title-en">{escape(title or title_zh or "论文阅读器")}</span>'
+    authors = author_list(paper)
+    byline = f'<p class="paper-byline">{escape(", ".join(authors))}</p>' if authors else ""
+    extra = []
+    affiliations = text_list(paper.get("affiliations"))
+    if any(affiliations.values()):
+        extra.append(f'{ui("作者单位：", "Affiliations: ")}{bilingual(affiliations)}')
+    funding = text_list(paper.get("funding"))
+    if any(funding.values()):
+        extra.append(f'{ui("资助：", "Funding: ")}{bilingual(funding)}')
+    affil = "".join(f'<p class="paper-affil">{line}</p>' for line in extra)
+
+    tools = [
+        f'<button type="button" class="chip-button" id="cite-toggle" aria-expanded="false" aria-controls="cite-menu">'
+        f'{ui("复制引用", "Cite")} ▾</button>',
+    ]
+    if doi:
+        tools.append(
+            f'<a class="chip-button" href="https://doi.org/{escape(quote(doi, safe="/"))}" target="_blank" rel="noopener">'
+            f'{ui("打开原文", "Open publisher page")} ↗</a>'
+        )
+    tools.append(f'<button type="button" class="chip-button" data-export-md>{ui("导出笔记 Markdown", "Export notes (Markdown)")}</button>')
+    cite_menu = (
+        '<div class="menu" id="cite-menu" hidden role="menu">'
+        f'<button type="button" data-cite="gb">GB/T 7714—2015</button>'
+        f'<button type="button" data-cite="apa">APA 7</button>'
+        f'<button type="button" data-cite="bibtex">BibTeX</button>'
+        f'<p class="menu-note">{ui("作者姓名格式按规则自动生成，投稿前请核对。", "Author names are formatted automatically; check before submission.")}</p></div>'
+    )
+    return (
+        f'{venue_line}<h1 id="paper-title">{heading}</h1>{byline}{affil}'
+        f'<div class="paper-tools">{"".join(tools)}</div>{cite_menu}'
+    )
+
+
+# ---------------------------------------------------------------- charts
+
+def format_number(value):
+    if value is None:
+        return "—"
+    if float(value).is_integer() and abs(value) < 1e15:
+        return f"{int(value):,}"
+    return format(value, ",.6g")
+
+
+def nice_step(raw):
+    if raw <= 0:
+        return 1
+    exponent = math.floor(math.log10(raw))
+    fraction = raw / 10 ** exponent
+    for nice in (1, 2, 2.5, 5, 10):
+        if fraction <= nice:
+            return nice * 10 ** exponent
+    return 10 ** (exponent + 1)
+
+
+def color(index):
+    return f"var(--s{(index % SERIES_COLORS) + 1})"
+
+
+def svg_label(texts, x, y, anchor="middle", rotate=None, limit=16):
+    parts = []
+    for lang in ("zh", "en"):
+        value = texts.get(lang) or texts.get("en" if lang == "zh" else "zh") or ""
+        shown = value if len(value) <= limit else value[: limit - 1] + "…"
+        transform = f' transform="rotate({rotate} {x:.1f} {y:.1f})"' if rotate else ""
+        parts.append(
+            f'<text data-ui="{lang}" x="{x:.1f}" y="{y:.1f}" text-anchor="{anchor}"{transform}>'
+            f'<title>{escape(value)}</title>{escape(shown)}</text>'
+        )
+    if parts[0].split(">", 1)[1] == parts[1].split(">", 1)[1]:
+        return parts[0].replace(' data-ui="zh"', "")
+    return "".join(parts)
+
+
+def legend(headings):
+    items = "".join(
+        f'<li><span class="swatch" style="background:{color(i)}"></span>{ui_texts(h)}</li>'
+        for i, h in enumerate(headings)
+    )
+    return f'<ul class="chart-legend">{items}</ul>'
+
+
+def render_column(categories, headings, numbers, unit):
+    width, height = 600, 250
+    rotate = len(categories) > 6 or max(len(c.get("zh") or c.get("en")) for c in categories) > 7
+    left, right, top = 50, 8, 12
+    bottom = 62 if rotate else 28
+    plot_w, plot_h = width - left - right, height - top - bottom
+    maximum = max((v for values in numbers for v in values if v is not None), default=0)
+    step = nice_step((maximum or 1) / 4)
+    ceiling = step * max(1, math.ceil((maximum or 1) / step))
+    parts = []
+    ticks = int(round(ceiling / step))
+    for i in range(ticks + 1):
+        value = step * i
+        y = top + plot_h * (1 - value / ceiling)
+        parts.append(f'<line class="grid" x1="{left}" x2="{width - right}" y1="{y:.1f}" y2="{y:.1f}"/>')
+        parts.append(f'<text x="{left - 6}" y="{y + 3:.1f}" text-anchor="end">{escape(format_number(round(value, 10)))}</text>')
+    parts.append(f'<line class="axis" x1="{left}" x2="{width - right}" y1="{top + plot_h}" y2="{top + plot_h}"/>')
+    group = plot_w / len(categories)
+    bar = min(group * 0.74 / len(numbers), 30)
+    base = top + plot_h
+    unit_text = plain_title(unit)
+    for c_index, category in enumerate(categories):
+        start = left + group * c_index + (group - bar * len(numbers)) / 2
+        for s_index, values in enumerate(numbers):
+            value = values[c_index]
+            x = start + bar * s_index
+            tip = escape(f"{plain_title(category)} · {plain_title(headings[s_index])}: {format_number(value)} {unit_text}")
+            if value is None:
+                parts.append(f'<text class="missing" x="{x + bar / 2:.1f}" y="{base - 3:.1f}" text-anchor="middle"><title>{tip}</title>×</text>')
+                continue
+            h = plot_h * value / ceiling
+            h = max(h, 1.2)
+            parts.append(
+                f'<rect class="bar" x="{x + 0.6:.1f}" y="{base - h:.1f}" width="{max(bar - 1.2, 1):.1f}" height="{h:.1f}" rx="1.5" '
+                f'style="fill:{color(s_index)}"><title>{tip}</title></rect>'
+            )
+        cx = left + group * (c_index + 0.5)
+        if rotate:
+            parts.append(svg_label(category, cx + 3, base + 12, "end", -40, 14))
+        else:
+            parts.append(svg_label(category, cx, base + 16, "middle", None, max(6, int(group / 6.5))))
+    svg = f'<svg viewBox="0 0 {width} {height}" role="img" aria-label="{escape(unit_text)}">{"".join(parts)}</svg>'
+    return f'<div class="chart chart-column">{svg}</div>'
+
+
+def render_hbar(categories, headings, numbers):
+    maximum = max((v for values in numbers for v in values if v is not None), default=0) or 1
+    rows = []
+    for c_index, category in enumerate(categories):
+        tracks = []
+        for s_index, values in enumerate(numbers):
+            value = values[c_index]
+            width = (value / maximum * 100) if value is not None else 0
+            tracks.append(
+                f'<div class="plot-track"><span class="plot-bar" style="width:{width:.3f}%;background:{color(s_index)}"></span>'
+                f'<span class="plot-value">{format_number(value)}</span></div>'
+            )
+        rows.append(f'<div class="plot-row"><div class="plot-label">{ui_texts(category)}</div><div>{"".join(tracks)}</div></div>')
+    return f'<div class="chart chart-bar">{"".join(rows)}</div>'
+
+
+def render_stacked(categories, headings, numbers):
+    rows = []
+    for s_index, values in enumerate(numbers):
+        total = sum(v for v in values if v is not None)
+        segments = []
+        for c_index, value in enumerate(values):
+            if not value:
+                continue
+            share = value / total * 100 if total else 0
+            tip = escape(f"{plain_title(categories[c_index])}: {format_number(value)} ({share:.1f}%)")
+            segments.append(f'<span class="seg" style="width:{share:.4f}%;background:{color(c_index)}" title="{tip}"></span>')
+        missing = [plain_title(categories[i]) for i, v in enumerate(values) if v is None]
+        miss = f'<p class="chart-unit">{ui("缺失：", "Missing: ")}{escape("、".join(missing))}</p>' if missing else ""
+        rows.append(
+            f'<div class="stack-row"><div class="stack-head"><span>{ui_texts(headings[s_index])}</span>'
+            f'<span class="stack-n">N = {format_number(total)}</span></div>'
+            f'<div class="stack-bar">{"".join(segments)}</div>{miss}</div>'
+        )
+    single = len(numbers) == 1
+    items = []
+    for c_index, category in enumerate(categories):
+        detail = ""
+        if single:
+            value = numbers[0][c_index]
+            total = sum(v for v in numbers[0] if v is not None) or 1
+            pct = f' <span class="pct">{value / total * 100:.1f}%</span>' if value is not None else ""
+            detail = f" {format_number(value)}{pct}"
+        items.append(f'<li><span class="swatch" style="background:{color(c_index)}"></span><span>{ui_texts(category)}{detail}</span></li>')
+    return f'<div class="chart chart-stacked">{"".join(rows)}<ul class="stack-legend">{"".join(items)}</ul></div>'
+
+
+def render_chart(chart, context):
+    if not isinstance(chart, dict):
+        raise ValueError(f"{context} chart must be an object")
+    kind = field(chart, "type") or "column"
+    if kind not in CHART_TYPES:
+        raise ValueError(f"{context} chart type must be one of {sorted(CHART_TYPES)}")
+    unit = localized(chart.get("unit"), f"{context} unit")
+    category_values = chart.get("categories")
+    if not isinstance(category_values, list) or not category_values:
+        raise ValueError(f"{context} chart needs categories")
+    categories = [localized(value, f"{context} category") for value in category_values]
+    series = objects(chart.get("series"), f"{context} chart series", required=True)
+    headings, numbers = [], []
+    for record in series:
+        headings.append(localized(record.get("label"), f"{context} series label"))
+        values = record.get("values")
+        if not isinstance(values, list) or len(values) != len(categories):
+            raise ValueError(f"{context} series length does not match categories")
+        for value in values:
+            if value is None:
+                continue
+            if type(value) not in (float, int) or not 0 <= value <= 1.7976931348623157e308:
+                raise ValueError(f"{context} chart values must be nonnegative finite numbers or null")
+        numbers.append(values)
+
+    if kind == "column":
+        figure = render_column(categories, headings, numbers, unit)
+        key = legend(headings)
+    elif kind == "bar":
+        figure = render_hbar(categories, headings, numbers)
+        key = legend(headings)
+    else:
+        figure = render_stacked(categories, headings, numbers)
+        key = ""
+    unit_html = f'<p class="chart-unit">{ui("单位：", "Unit: ")}{ui_texts(unit)}</p>'
+
+    cells = "".join(f'<th scope="col">{ui_texts(h)}</th>' for h in headings)
+    body = "".join(
+        f'<tr><th scope="row">{ui_texts(category)}</th>'
+        + "".join(f"<td>{format_number(values[i])}</td>" for values in numbers)
+        + "</tr>"
+        for i, category in enumerate(categories)
+    )
+    table = (
+        f'<details class="chart-data"><summary>{ui("查看数据表", "View data table")}</summary><div class="table-wrap">'
+        f'<table><caption>{ui_texts(unit)}</caption><thead><tr><th scope="col">{ui("类别", "Category")}</th>{cells}</tr></thead>'
+        f'<tbody>{body}</tbody></table></div></details>'
+    )
+    return figure + key + unit_html + table
+
+
+# ---------------------------------------------------------------- visuals panel
+
+def figure_card(figure, figures, blocks):
+    caption = blocks.get(field(figure, "caption_id"))
+    caption_html = ""
+    if caption:
+        caption_html = f'<figcaption>{bilingual(label(caption["translation"], caption["original_text"]))}</figcaption>'
+    return f'<figure class="source-figure">{figures.image(figure)}{caption_html}</figure>'
+
+
+def render_visuals(guide, blocks, ordered, figures):
+    cards, shown_figures, cited_tables = [], set(), set()
+    for index, card in enumerate(objects(guide.get("visuals"), "visuals"), start=1):
+        context = f"visual item {index}"
+        selected = evidence(card.get("sources"), blocks, context)
+        content = card_title(card, context)
+        content += paragraph(localized(card.get("body"), f"{context} body", True))
+        chart = card.get("chart")
+        if chart is not None:
+            content += render_chart(chart, context)
+            cited_tables.update(block["id"] for block in selected if block.get("type") in {"table", "table_row"})
+        fig_id = field(card, "asset")
+        if fig_id:
+            if fig_id not in figures.records:
+                raise ValueError(f"{context} cites unknown figure: {fig_id}")
+            content += figure_card(figures.records[fig_id], figures, blocks)
+            shown_figures.add(fig_id)
+        cards.append(f'<article class="visual-card">{content}{source_links(selected)}</article>')
+    for fig_id, figure in figures.records.items():
+        if fig_id in shown_figures:
+            continue
+        title = ui(f"原图 · {fig_id}", f"Original figure · {fig_id}")
+        picture = figure_card(figure, figures, blocks)
+        references = (field(figure, "caption_id"), field(figure, "placed_after"))
+        selected = [blocks[ref] for ref in dict.fromkeys(references) if ref in blocks]
+        cards.append(f'<article class="visual-card"><h3>{title}</h3>{picture}{source_links(selected)}</article>')
+    for block in ordered:
+        if block.get("type") not in {"table", "table_row"} or block["id"] in cited_tables:
+            continue
+        title = ui("原表文字", "Original table text")
+        table = paragraph(label(block["translation"], block["original_text"]))
+        cards.append(f'<article class="visual-card"><h3>{title}</h3>{table}{source_links([block])}</article>')
+    return "".join(cards) or empty("暂无可核对的图表。", "No source figures or chart data available.")
+
+
+# ---------------------------------------------------------------- contents drawer
+
+def render_toc(ordered, figures, blocks, eq_numbers=None):
+    eq_numbers = eq_numbers or {}
+    parts = []
+    headings = [b for b in ordered if b.get("type") == "heading" and b["original_text"]]
+    if headings:
+        links = "".join(
+            f'<li><a class="toc-link" href="#source-{b["id"]}" data-toc-block="{b["id"]}">'
+            f'<span data-content-lang="zh">{escape(b["translation"] or b["original_text"])}</span>'
+            f'<small data-content-lang="en">{escape(b["original_text"])}</small></a></li>'
+            for b in headings
+        )
+        parts.append(f'<p class="toc-group">{ui("章节", "Sections")}</p><ul class="toc-list">{links}</ul>')
+    visuals = []
+    for fig_id, figure in figures.records.items():
+        caption = blocks.get(field(figure, "caption_id"))
+        text = caption["translation"] or caption["original_text"] if caption else fig_id
+        original = caption["original_text"] if caption else fig_id
+        visuals.append(
+            f'<li><a class="toc-link" href="#figure-{fig_id}"><span data-content-lang="zh">{escape(text[:60])}</span>'
+            f'<small data-content-lang="en">{escape(original[:70])}</small></a></li>'
+        )
+    for block in ordered:
+        if block.get("type") == "table":
+            visuals.append(
+                f'<li><a class="toc-link" href="#source-{block["id"]}" data-toc-block="{block["id"]}">'
+                f'<span data-content-lang="zh">{escape((block["translation"] or block["original_text"])[:60])}</span>'
+                f'<small data-content-lang="en">{escape(block["original_text"][:70])}</small></a></li>'
+            )
+    if visuals:
+        parts.append(f'<p class="toc-group">{ui("图与表", "Figures & tables")}</p><ul class="toc-list">{"".join(visuals)}</ul>')
+    equations = [b for b in ordered if b.get("type") == "equation"]
+    if equations:
+        links = "".join(
+            f'<li><a class="toc-link" href="#source-{b["id"]}" data-toc-block="{b["id"]}">'
+            f'{ui("式 (" + eq_numbers[b["id"]] + ")", "Eq. (" + eq_numbers[b["id"]] + ")") if eq_numbers.get(b["id"]) else escape(b["id"])}'
+            f'<small>p.{escape(str(b.get("page") or "?"))} · {escape(b["id"])}</small></a></li>'
+            for b in equations
+        )
+        parts.append(f'<p class="toc-group">{ui("公式", "Equations")}</p><ul class="toc-list">{links}</ul>')
+    pages = {}
+    for block in ordered:
+        page = block.get("page")
+        if type(page) is int and page > 0 and page not in pages:
+            pages[page] = block["id"]
+    if pages:
+        chips = "".join(
+            f'<a href="#source-{block_id}" data-toc-page="{page}">p.{page}</a>' for page, block_id in sorted(pages.items())
+        )
+        parts.append(f'<p class="toc-group">{ui("页码", "Pages")}</p><div class="toc-pages">{chips}</div>')
+    return "".join(parts) or empty("没有可列出的章节。", "No sections to list.")
+
+
+# ---------------------------------------------------------------- assembly
+
+def render_reader(source_map, guide, source_root=None, shelf_url="", badge="PAPER READER"):
+    paper = source_map.get("paper", {})
+    if not isinstance(paper, dict):
+        raise ValueError("source_map.json paper must be an object")
+    title = field(paper, "title")
+    title_zh = field(paper, "title_zh")
+    page_title = title_zh or title or "论文阅读器"
+    if source_root is not None:
+        source_root = source_root.resolve()
+    Figures.root_for_equations = source_root
+    blocks = source_blocks(source_map)
+    ordered = list(blocks.values())
+    if all(type(block.get("order")) is int for block in ordered):
+        ordered.sort(key=lambda block: block["order"])
+    equations = equations_by_id(source_map)
+    insert_standalone_equations(ordered, blocks, equations)
+    glossary = Glossary(source_map)
+    figures = Figures(source_map, source_root)
+    figures.caption_ids = {field(f, "caption_id") for f in figures.records.values() if field(f, "caption_id") in blocks}
+
+    identity = doi_value(paper).lower() or "\n".join([title, *(block["original_text"] for block in ordered)])
+    source_html = "\n".join(render_block(block, glossary, figures, equations) for block in ordered)
+    has_math = bool(equations) or any(b.get("type") == "equation" for b in ordered) or any(
+        re.search(r"\$[^$\n]*[\\^_][^$\n]*\$", b["original_text"]) for b in ordered
+    )
+    reader_data = {
+        "paperKey": hashlib.sha256(identity.encode("utf-8")).hexdigest(),
+        "blocks": [
+            {"id": b["id"], "label": source_label(b), "page": b.get("page"), "type": b.get("type") or "paragraph"}
+            for b in ordered
+        ],
+        "paper": {
+            "title": title, "title_zh": title_zh, "authors": author_list(paper),
+            "venue": bibliographic_value(paper, "venue"), "year": bibliographic_value(paper, "year"),
+            "volume": bibliographic_value(paper, "volume"), "issue": bibliographic_value(paper, "issue"),
+            "pages": bibliographic_value(paper, "pages"), "doi": doi_value(paper),
+        },
+        "glossary": glossary.data(),
+        "reviews": review_data(guide),
+        "hasMath": has_math,
+    }
+    data_json = json.dumps(reader_data, ensure_ascii=False).replace("<", "\\u003c")
+    shelf = ""
+    if shelf_url:
+        shelf = f'<a class="chip-button" href="{escape(shelf_url)}">← {ui("返回书架", "Library")}</a>'
+    topbar_title = ui(title_zh or title, title or title_zh)
+
+    content = {
+        "TITLE": escape(page_title),
+        "SHELF_LINK": shelf,
+        "BADGE": escape(badge),
+        "TOPBAR_TITLE": topbar_title,
+        "PAPER_HEAD": render_paper_head(paper, guide, blocks),
+        "SOURCE_BLOCKS": source_html,
+        "TOC": render_toc(ordered, figures, blocks, {k: field(v, "equation_number") for k, v in equations.items()}),
+        "OVERVIEW": render_overview(guide, blocks, ordered, glossary),
+        "CLOSE_READ": render_close_read(guide, blocks, ordered),
+        "VISUALS": render_visuals(guide, blocks, ordered, figures),
+        "REVIEWS": render_reviews(guide, blocks),
+        "READER_DATA": data_json,
+        "READER_SCRIPT": SCRIPT.read_text(encoding="utf-8").replace("</script", "<\\/script"),
+    }
+    template = TEMPLATE.read_text(encoding="utf-8")
+    return PLACEHOLDER.sub(lambda match: content[match[1]], template)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--source-map", type=Path, required=True)
+    parser.add_argument("--guide", type=Path, required=True)
+    parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--shelf-url", default="", help="link for the 返回书架 button, e.g. index.html")
+    parser.add_argument("--badge", default="PAPER READER", help="text of the badge in the top bar")
+    args = parser.parse_args()
+
+    if args.output.suffix.lower() != ".html":
+        parser.error("--output needs an .html file")
+    if args.output.resolve() in {args.source_map.resolve(), args.guide.resolve(), TEMPLATE, SCRIPT}:
+        parser.error("--output must be a separate file")
+    try:
+        html = render_reader(
+            read_object(args.source_map), read_object(args.guide), args.source_map.resolve().parent,
+            shelf_url=args.shelf_url, badge=args.badge,
+        )
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        args.output.write_text(html, encoding="utf-8")
+    except (OSError, ValueError) as error:
+        parser.exit(1, f"{error}\n")
+    print(args.output)
+
+
+if __name__ == "__main__":
+    main()

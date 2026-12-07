@@ -1,0 +1,28 @@
+# Nature Browser Reader
+
+把论文做成可在浏览器里打开的双语阅读器。左侧是原文与译文，右侧的导览、精读、图表和审稿要点都能跳到对应的原文。
+
+An interactive Chinese–English paper reader with a source-linked guide, close reading, charts, and browser-local notes.
+
+## 试用
+
+下载或克隆此仓库，用浏览器直接打开 `demo/index.html`。书架里有一篇虚构的水下机器人案例。示例包含双语导览、现实情境类比、图表、公式和审稿要点。
+
+顶部可切换双语、中文和英文，以及象牙、羊皮和暗夜主题。支持全文搜索、划线、按段落记笔记和记录审稿意见。阅读进度和笔记保存在当前浏览器，笔记可导出为 Markdown 或备份为 JSON。
+
+## 用在自己的论文上
+
+把 [`skills/nature-browser-reader/`](skills/nature-browser-reader/) 复制到 Codex 项目的 `.agents/skills/`。如果装有 `nature-reader`，可以附上论文并请 `$nature-browser-reader` 生成网页版阅读器。也可以直接用已有的 `source_map.json` 和按[数据格式](skills/nature-browser-reader/references/guide-format.md)写好的 `guide.json`。
+
+示例和生成脚本只需 Python 标准库，已用 Python 3.12 验证。在仓库根目录运行下面两条命令即可重新生成示例和书架。
+
+```sh
+python skills/nature-browser-reader/scripts/render_reader.py --source-map demo/source_map.json --guide demo/guide.json --output demo/reader.html --shelf-url index.html
+python skills/nature-browser-reader/scripts/render_shelf.py --folder demo
+```
+
+网页可离线打开。含公式的页面联网时会从 cdnjs 加载 KaTeX，离线时显示 LaTeX 源码。
+
+## 许可证
+
+[MIT](LICENSE)

@@ -1,0 +1,232 @@
+{
+  "paper": {
+    "title": "Reading sample: Switching velocity inputs during ROV navigation",
+    "title_zh": "阅读样例｜水下机器人如何切换速度输入",
+    "venue": "Illustrative example · 演示材料",
+    "pages": "1–3",
+    "source_type": "text",
+    "language": "en",
+    "authors": [
+      "Ada Example",
+      "Lin Sample",
+      "Marco de Prova"
+    ],
+    "year": 2026,
+    "affiliations": {
+      "zh": "示例单位（演示用，非真实机构）",
+      "en": "Example Institute (fictional, for demonstration)"
+    },
+    "funding": {
+      "zh": "无（演示材料）",
+      "en": "None (demonstration material)"
+    }
+  },
+  "blocks": [
+    {
+      "id": "S001",
+      "page": 1,
+      "type": "heading",
+      "order": 1,
+      "original_text": "The measurement gap",
+      "translation": "速度观测为何会中断"
+    },
+    {
+      "id": "S002",
+      "page": 1,
+      "type": "paragraph",
+      "order": 2,
+      "original_text": "This example follows a remotely operated vehicle (ROV) on a hypothetical survey. A Doppler velocity log (DVL) estimates vehicle velocity relative to the seafloor from returned acoustic signals. When the instrument loses bottom lock, the navigation system can still propagate its estimate using inertial measurements. This example uses no data from a real deployment.",
+      "translation": "本文以一次假想巡检中的遥控水下机器人（ROV）为例。多普勒测速仪（DVL）根据声学回波估计机器人相对海底的速度。测速仪失去底锁后，导航系统仍可利用惯性测量继续推算。示例未使用实际作业数据。"
+    },
+    {
+      "id": "S003",
+      "page": 1,
+      "type": "paragraph",
+      "order": 3,
+      "original_text": "Imagine that the vehicle crosses the edge of a ledge. At that moment, the beam returns may no longer support a bottom-relative velocity estimate. Reusing the last reported velocity would hide the missing observation, especially if the vehicle is turning or slowing down. The navigation record therefore marks the gap explicitly.",
+      "translation": "设想机器人越过一道岩坎边缘，此时接收到的回波可能无法支撑对地速度估计。若沿用测速仪上一次给出的速度，就会掩盖当前缺少观测的事实，尤其是在机器人正在转向或减速时。导航记录会明确标出这段观测空白。"
+    },
+    {
+      "id": "S004",
+      "page": 1,
+      "type": "paragraph",
+      "order": 4,
+      "original_text": "The estimator continues to produce position and velocity during the gap. An operator can still follow the vehicle's motion, but each displayed value carries a source label. A velocity can come from a recent Doppler update or from inertial propagation alone. That label makes it possible to interpret a smooth-looking trajectory after the survey.",
+      "translation": "观测中断期间，估计器仍会输出位置和速度，操作员也能继续跟踪机器人运动。界面为各项输出标明来源。速度可能利用了近期的多普勒更新，也可能只来自惯性推算。巡检结束后，即使轨迹看起来很平滑，操作员也可据此判断每段轨迹用到了什么信息。"
+    },
+    {
+      "id": "S005",
+      "page": 2,
+      "type": "heading",
+      "order": 5,
+      "original_text": "Propagating and recovering the estimate",
+      "translation": "观测中断时如何推算，恢复后如何更新"
+    },
+    {
+      "id": "S006",
+      "page": 2,
+      "type": "paragraph",
+      "order": 6,
+      "original_text": "With bottom lock, the estimator compares each available DVL measurement with the predicted velocity. When the measurement is valid, that comparison helps update the state estimate. When the measurement is missing, the update is skipped and propagation continues using the inertial measurements. Inertial errors then have more room to accumulate until another observation is accepted.",
+      "translation": "测速仪保持底锁时，估计器对比 DVL 测得的速度和预测速度。观测有效时，估计器利用两者的差异更新状态估计。观测缺失时，估计器跳过这次更新，继续利用惯性测量推算。在接纳下一次观测之前，惯性误差更容易累积。"
+    },
+    {
+      "id": "S007",
+      "page": 2,
+      "type": "paragraph",
+      "order": 7,
+      "original_text": "On reacquisition, the first returned measurement can differ from the inertial prediction. A quality check examines the instrument status and the size of the disagreement in light of the estimator's current uncertainty. The measurement enters the update only after both checks pass. The example leaves the numerical thresholds unspecified.",
+      "translation": "测速仪重新获得底锁时，恢复后的首个观测值可能与惯性预测有偏差。系统会先检查仪器状态，再结合估计器当前的不确定性判断偏差大小。两项检查均通过后，系统才使用该观测更新状态。这里未设定具体阈值。"
+    },
+    {
+      "id": "S008",
+      "page": 2,
+      "type": "paragraph",
+      "order": 8,
+      "original_text": "The log records the moment bottom lock returns and the later moment, if any, when an observation passes the checks. Keeping both timestamps shows whether the estimator stayed in propagation after the instrument reported recovery. It also helps explain a delayed change in the velocity estimate.",
+      "translation": "日志记录两个时刻：测速仪重新获得底锁的时刻，以及之后首次有观测通过检查的时刻（如有）。保留这两个时间戳，可以看出仪器报告恢复后，估计器是否还在继续惯性推算，也有助于解释速度估计为何晚一些才变化。"
+    },
+    {
+      "id": "S009",
+      "page": 3,
+      "type": "heading",
+      "order": 10,
+      "original_text": "What a validation run would show",
+      "translation": "实际验证应看哪些记录"
+    },
+    {
+      "id": "S010",
+      "page": 3,
+      "type": "paragraph",
+      "order": 11,
+      "original_text": "A future validation run could replay an instrumented survey with a known time window of missing Doppler measurements. The comparison would align the velocity estimate, the DVL status, and an independent reference. Before interpreting a large deviation, the reviewer would check whether all three records use compatible timestamps and reference frames.",
+      "translation": "后续验证可以回放一次配有参考设备的巡检，并设置一段起止时刻已知的多普勒观测缺失区间。对比时需要对齐速度估计、DVL 状态和独立参考数据。遇到较大偏差，应先检查三份记录的时间基准和坐标系是否一致。"
+    },
+    {
+      "id": "S011",
+      "page": 3,
+      "type": "paragraph",
+      "order": 12,
+      "original_text": "The reviewer could inspect how the velocity error changes during the gap and how long it takes the estimator to use a valid measurement after reacquisition. Those observations address different questions. The first concerns inertial drift during the outage, while the second concerns the timing of recovery.",
+      "translation": "验证时可观察两件事：观测中断期间速度误差如何变化，重新获得底锁后估计器过了多久才使用一次有效观测。前者反映中断期间的惯性漂移，后者反映恢复更新所需的时间。"
+    },
+    {
+      "id": "S012",
+      "page": 3,
+      "type": "paragraph",
+      "order": 13,
+      "original_text": "This sample describes the logic of switching between Doppler updates and inertial propagation. A real evaluation would need recorded measurements and an independent reference before reporting accuracy, recovery time, or any improvement over another method.",
+      "translation": "本示例说明多普勒观测更新与惯性推算之间的切换逻辑。实际评估需要记录测量值，并取得独立参考数据，才能报告精度、恢复时间或与其他方法相比的改进幅度。"
+    },
+    {
+      "id": "S013",
+      "page": 3,
+      "type": "table",
+      "order": 14,
+      "original_text": "Table 1. Three illustrative reacquisition scenarios. Time starts when bottom lock returns. In the immediate scenario, the first observation passes at 0 s. In the delayed scenario, the first observation passes at 3 s. In the incomplete scenario, the record ends before an observation passes, so no value is available. These values are hypothetical.",
+      "translation": "表 1. 三种假想的恢复情境。以重新获得底锁的时刻为起点。立即通过的情境中，首个观测在 0 秒通过检查；延迟通过的情境中，该值为 3 秒；第三种情境在观测通过之前就停止记录，等待时间缺失。这些数值仅供演示，未经实测。"
+    },
+    {
+      "id": "C001",
+      "page": 2,
+      "type": "caption",
+      "order": 9,
+      "original_text": "Figure 1. A schematic time line of acceptable observations, an inertial-only interval, and the next accepted observation. The hatched region describes the gap qualitatively and the horizontal spacing is not a measurement.",
+      "translation": "图 1. 有效观测、仅靠惯性推算的区间和下一次接纳观测的时间线示意。阴影区定性标出中断，横向距离不表示实测时间。"
+    },
+    {
+      "id": "S014",
+      "page": 3,
+      "type": "table",
+      "order": 15,
+      "original_text": "Table 2. Hypothetical time budget of the three scenarios. Inertial-only time: 12 s, 18 s and 25 s. Waiting time after bottom lock returns: 0 s, 3 s and not available. Each run lasts 120 s in total, of which Doppler-aided time is 108 s, 99 s and 95 s. These values are hypothetical.",
+      "translation": "表 2. 三种情境的假想时间构成。仅惯性推算时长分别为 12 秒、18 秒和 25 秒；重新底锁后的等待时间为 0 秒、3 秒和缺失。每次记录共 120 秒，其中有多普勒辅助的时长分别为 108 秒、99 秒和 95 秒。数值仅供演示。"
+    }
+  ],
+  "pages": [
+    {
+      "page": 1,
+      "block_ids": [
+        "S001",
+        "S002",
+        "S003",
+        "S004"
+      ]
+    },
+    {
+      "page": 2,
+      "block_ids": [
+        "S005",
+        "S006",
+        "S007",
+        "S008",
+        "C001"
+      ]
+    },
+    {
+      "page": 3,
+      "block_ids": [
+        "S009",
+        "S010",
+        "S011",
+        "S012",
+        "S013",
+        "S014"
+      ]
+    }
+  ],
+  "figures": [
+    {
+      "id": "F001",
+      "page": 2,
+      "caption_id": "C001",
+      "image_path": "assets/observation-timeline.png",
+      "placed_after": "S008",
+      "alt_text": "Timeline showing Doppler updates, an inertial-only span, and the next accepted observation"
+    }
+  ],
+  "equations": [
+    {
+      "id": "E001",
+      "page": 2,
+      "equation_number": "1",
+      "latex": "d^2 = \\boldsymbol{\\nu}^\\top \\mathbf{S}^{-1} \\boldsymbol{\\nu} < \\gamma, \\quad \\boldsymbol{\\nu} = \\mathbf{z}_k - \\mathbf{H}\\hat{\\mathbf{x}}_{k|k-1}",
+      "confidence": "high",
+      "placed_after": "S007"
+    }
+  ],
+  "glossary": [
+    {
+      "term": "Doppler velocity log",
+      "translation": "多普勒测速仪",
+      "note": {
+        "zh": "根据声学回波的多普勒频移估计载体相对海底（或水层）的速度。",
+        "en": "Estimates vehicle velocity relative to the seafloor (or water) from the Doppler shift of acoustic returns."
+      }
+    },
+    {
+      "term": "bottom lock",
+      "translation": "底锁",
+      "note": {
+        "zh": "DVL 波束能稳定接收海底回波的状态；失去底锁就没有对地速度。",
+        "en": "State in which the DVL beams receive stable seabed returns; without it there is no bottom-relative velocity."
+      }
+    },
+    {
+      "term": "inertial propagation",
+      "translation": "惯性推算",
+      "note": {
+        "zh": "只用惯性测量递推位置和速度，误差随时间累积。",
+        "en": "Propagating position and velocity from inertial measurements alone; errors grow with time."
+      }
+    },
+    {
+      "term": "reacquisition",
+      "translation": "重新获得底锁",
+      "note": {
+        "zh": "中断后 DVL 再次锁定海底。",
+        "en": "The DVL locking onto the seabed again after an outage."
+      }
+    }
+  ]
+}
