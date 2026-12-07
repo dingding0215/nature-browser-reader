@@ -1,6 +1,6 @@
 # 导览和审稿的数据格式
 
-新增解读用 `{ "zh": "中文", "en": "English" }`。原文、译文、页码和段落顺序来自 `source_map.json`。`sources` 填 `blocks[].id`，所选段落需要有原文。下面的 ID 和数据仅用于说明字段。
+新增解读用 `{ "zh": "中文", "en": "English" }`，写法见[通俗讲解写法](plain-language.md)。原文、译文、页码和段落顺序来自 `source_map.json`。`sources` 填 `blocks[].id`，所选段落需要有原文。下面的 ID 和数据仅用于说明字段。
 
 ```json
 {

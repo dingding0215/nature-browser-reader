@@ -34,16 +34,16 @@
         "en": "The story in one sentence"
       },
       "body": {
-        "zh": "水下机器人的测速仪失去海底回波时，导航仍靠惯性测量继续推算。回波回来后，还要等读数通过检查，才会重新用它更新速度。",
-        "en": "When the ROV loses the seabed echoes it uses to measure velocity, it keeps navigating by inertial estimation and resumes velocity updates once a returning measurement passes quality checks."
+        "zh": "水下机器人巡检时可能突然收不到能用的海底回声。它先靠自身的运动传感器估算速度，等新的测速读数通过检查，再拿它来修正估计。",
+        "en": "An underwater robot can lose the seabed echoes it uses to measure how fast it is moving. It estimates its speed from its own motion sensors until a new speed reading passes checks and can correct the estimate."
       },
       "sources": [
         "S002",
         "S007"
       ],
       "analogy": {
-        "zh": "进隧道后，车载导航可能暂时靠车轮转动和行驶方向估位置。出了隧道，定位点重新出现，也要先确认它和实际道路对得上。",
-        "en": "A car can estimate its position from wheel rotation and direction inside a tunnel. Once a satellite position returns, the navigator still needs to check that it fits the road."
+        "zh": "车进隧道后，导航可以靠车轮转了几圈、车朝哪边开来估位置。出隧道时，卫星给的新定位点先要过一遍检查。车轮帮助填上断掉的那一段，就像机器人暂时靠自己的传感器继续算。",
+        "en": "Inside a tunnel, a car navigator can estimate where it is from wheel turns and travel direction. When a satellite fix comes back, the navigator checks it before using it. The wheel data bridge the gap in the same way the robot's motion sensors do."
       }
     },
     {
@@ -52,16 +52,16 @@
         "en": "Research question"
       },
       "body": {
-        "zh": "机器人越过岩坎时可能突然少了一路速度观测。怎样让导航继续工作，同时让操作员分清哪些值有新测量支持，哪些靠惯性推算？",
-        "en": "The ROV can abruptly lose one source of velocity observations while crossing a ledge. How can navigation continue while operators distinguish newly observed values from inertial estimates?"
+        "zh": "机器人越过海底的岩坎时，测速读数可能突然中断。如果这时还在转弯或减速，上一笔读数就容易和现在的速度对不上。怎样让导航继续工作，同时让操作员看出哪些速度有新读数支持？",
+        "en": "When the robot crosses a ledge, it can suddenly lose its speed readings. If it is turning or slowing down, the last reading can already be out of date. How can navigation continue while operators still see which speeds are backed by fresh readings?"
       },
       "sources": [
         "S003",
         "S004"
       ],
       "analogy": {
-        "zh": "看火车到站屏时，你想知道预计时间来自列车刚上报的位置，还是用上一次位置推算出来的。两者都能显示时间，依据不同。",
-        "en": "On a station display, the same arrival time can come from a train's latest position or from an extrapolation of its last known position. Those two estimates rest on different evidence."
+        "zh": "火车到站屏一直有数字。列车刚上报位置时，屏幕可以用新位置算到站时间；位置暂时断了，屏幕只能从上一次位置往后估。给预计时间加来源标签，就像给机器人的速度加标签。",
+        "en": "The station display keeps showing an arrival time. With a fresh train location, it can use that update. When the location feed goes quiet, it has to work from the last known position. A label tells passengers where the number came from, just as the robot labels its speeds."
       }
     },
     {
@@ -70,16 +70,16 @@
         "en": "Method"
       },
       "body": {
-        "zh": "有可用的 DVL 读数时，用它校正预测速度；失去读数后，只用惯性测量往前推算。读数恢复时检查仪器状态和读数偏差，两关通过后恢复更新。",
-        "en": "Use valid DVL observations to correct the predicted velocity. Continue on inertial measurements during the outage, then check instrument status and the prediction discrepancy before accepting a returning observation."
+        "zh": "能测到速度时，系统用测量值修正估计。测速中断后，它靠自身传感器记录的运动变化继续算，这叫惯性推算。读数回来时，先检查仪器状态，再看新读数与预期差得是否合理。两项都通过才用这笔读数。",
+        "en": "While the speed sensor has usable readings, the system uses them to correct its estimate. During a gap, it keeps calculating from changes picked up by the robot's motion sensors. This is inertial propagation. When a new reading comes in, the system checks the instrument and asks whether the reading is reasonably close to what it expected. It uses the reading only after both checks pass."
       },
       "sources": [
         "S006",
         "S007"
       ],
       "analogy": {
-        "zh": "骑车时先按踏频估算速度，车速计恢复显示后，先确认传感器连上了，再看新读数是否符合你刚才的加速或减速。",
-        "en": "A cyclist can estimate speed from pedaling cadence. When the speedometer comes back, they can check that its sensor is connected and that the new reading fits the recent acceleration or slowing."
+        "zh": "骑车时码表断了，你可以先凭踩踏和路况粗估速度。码表恢复后，先看传感器有没有连上，再看新读数与刚才的骑行状态是否相称。码表读数就像机器人的测速读数，恢复显示后还要过一遍检查。",
+        "en": "If a bicycle speedometer cuts out, you can make a rough estimate from how you are riding. When it comes back, check that the sensor is connected and that the new reading fits how you have been riding. The speedometer plays the role of the robot's returning speed sensor."
       }
     },
     {
@@ -88,8 +88,8 @@
         "en": "Results and evidence"
       },
       "body": {
-        "zh": "示例表展示了三种可能：立即恢复使用观测、延后使用，以及记录结束时仍未使用。它说明「仪器恢复」和「观测通过检查」值得分别记录。要评估实际精度，还需要独立参考数据。",
-        "en": "The example table illustrates immediate acceptance, delayed acceptance, and a run that ends before any observation is accepted. This shows why instrument recovery and measurement acceptance need separate timestamps. Actual accuracy would require independent reference data."
+        "zh": "表 1 用假想数据演示怎么记等待时间。测速仪恢复后，第一种情境立刻有读数通过（0 秒），第二种等了 3 秒，第三种到记录结束都没等到，时长未知。实际巡检的精度还需要用独立参考数据验证。",
+        "en": "Table 1 uses hypothetical data to show how the wait is recorded. Once the instrument is back, the first usable reading comes immediately in one case (0 s) and after 3 s in another. In the third, the record ends before a reading passes the checks, so the wait is unknown. A real survey needs independent reference data to assess accuracy."
       },
       "sources": [
         "S008",
@@ -97,16 +97,16 @@
         "S013"
       ],
       "analogy": {
-        "zh": "医院系统恢复上线后，第一份检查结果仍要等审核通过才可使用。两个事件各有自己的时间。",
-        "en": "A hospital system can come back online before the first lab result has been reviewed. These are two events with different timestamps."
+        "zh": "收银系统断线后，可以记下两个时刻：系统重新连上、第一笔付款真正成功。前一个时刻像测速仪恢复，后一个像第一笔读数通过检查，两个时间相减就是等待时间。",
+        "en": "After a checkout system goes offline, you can record when it reconnects and when the first payment actually succeeds. Reconnecting is like the instrument coming back, and a successful payment is like the first reading that passes the checks. Subtract the two times to find the wait."
       }
     }
   ],
   "close_read": {
     "S001": {
       "body": {
-        "zh": "这一节先解释速度数据为什么会断，然后交代导航界面如何标出断点。",
-        "en": "This section introduces why velocity observations can go missing and how navigation records the gap."
+        "zh": "这一节先说测速仪为什么会突然没有读数，再说屏幕上的速度为什么还能继续显示，以及怎样看出这时屏幕上的数字是估出来的。",
+        "en": "This section explains why the speed sensor can suddenly stop giving readings, why the display still shows a speed, and how to tell that the displayed number is an estimate."
       },
       "analogy": {
         "zh": "像看直播路况时识别镜头盲区，先找出哪里缺画面，才能理解后面的推算。",
@@ -115,28 +115,28 @@
     },
     "S002": {
       "body": {
-        "zh": "DVL 依赖海底回波测得相对海底的速度。回波缺失时，惯性传感器仍能提供继续推算所需的观测。",
-        "en": "DVL estimates bottom-relative velocity from seabed echoes. Inertial measurements still provide inputs for propagation when those echoes are absent."
+        "zh": "多普勒测速仪（DVL）靠从海底反射回来的声音，算机器人相对海底移动得多快。回声用不上时，机器人还能靠自身传感器记录的运动变化往下算，这一步叫惯性推算。",
+        "en": "The Doppler velocity log (DVL) uses echoes from the seabed to tell how fast the robot is moving relative to it. When those echoes are unavailable, the robot keeps calculating from the motion its own sensors detect. That is inertial propagation."
       },
       "analogy": {
-        "zh": "关掉地图定位后，步数和朝向还在更新，手机可以用它们粗略推算你走到了哪里。",
-        "en": "With map positioning off, a phone can still use step counts and direction to estimate where you walked."
+        "zh": "在室内收不到卫星定位时，手机还可以用步数和朝向粗估你走到了哪里。卫星定位对应外部测量，步数和朝向对应自身传感器给出的线索。",
+        "en": "Inside a building without satellite positioning, a phone can make a rough location estimate from your steps and direction. Satellite positioning is the outside measurement. The steps and direction are the clues from the phone's own sensors."
       }
     },
     "S003": {
       "body": {
-        "zh": "沿用断点前的测速值会把旧测量伪装成当前观测，转向或减速时尤其容易失真。",
-        "en": "Carrying the last velocity forward would make an old observation look current. The mismatch is particularly important during turns or deceleration."
+        "zh": "机器人可能已经减速，屏幕却还显示上一次测到的速度。所以测速中断时要把读数空白标出来，让操作员知道这段时间没有新的测速值。",
+        "en": "The robot may already have slowed down while the display still shows its last measured speed. Marking the gap tells the operator that no new speed readings came in during that period."
       },
       "analogy": {
-        "zh": "温度计断电之后一直显示早上的温度，到了中午，那个数字也不会变成当前温度。",
-        "en": "If a thermometer freezes on the morning reading after losing power, it still displays the old temperature at noon."
+        "zh": "假设温度屏失去了传感器信号，却一直显示早上的读数。到了中午，屏幕应该标明「上次测量」，路过的人才知道这个数字是什么时候的。",
+        "en": "Imagine a temperature display loses its sensor connection and keeps showing the morning reading. At noon, a last-reading label tells a passer-by how old that number is."
       }
     },
     "S004": {
       "body": {
-        "zh": "平滑的估计曲线里可以有观测缺口。来源标签让读者分辨段落用了新测速值还是只靠惯性推算。",
-        "en": "A smooth trajectory can conceal a measurement gap. Source labels show where a new measurement supported the estimate."
+        "zh": "测速中断时，系统还有推算值，轨迹线可以继续画。看每段轨迹的来源标签，就能知道哪里用过新的测速读数，哪里全靠自身传感器往下算。",
+        "en": "The robot still has estimates when speed measurements go quiet, so it can keep drawing the path. The source labels show which stretches used fresh speed readings and which were worked out from the robot's own sensors."
       },
       "analogy": {
         "zh": "账单上标着实抄和估算，即使两个月的用量看起来接近，也能看出两个数字从哪里来。",
@@ -145,8 +145,8 @@
     },
     "S005": {
       "body": {
-        "zh": "这一节把速度更新分为三段：底锁有效时、中断期间和恢复底锁后。",
-        "en": "The section follows three stages: valid bottom lock, the observation gap, and reacquisition."
+        "zh": "沿着测速中断前、中断中和恢复后读这一节。前两段讲速度靠什么算，最后一段讲第一笔新读数要过哪些检查才会用上。",
+        "en": "Follow the three stages in this section: before the gap, during it, and after the sensor comes back. The first two tell you what the system uses to calculate speed. The last explains how the first new reading earns its way back in."
       },
       "analogy": {
         "zh": "像电梯断电后切到应急供电，再等市电恢复稳定才切回。",
@@ -155,8 +155,8 @@
     },
     "S006": {
       "body": {
-        "zh": "对照实测和预测可以修正速度估计。缺少外部对照时，惯性推算仍可运行，误差可能随时间累积。",
-        "en": "Comparing measured and predicted velocity can correct the estimate. Without that comparison, inertial propagation continues and error can accumulate."
+        "zh": "有新测速值时，系统拿实测和估计的差来修正速度。没有新测速值时，它得从上一刻的估计接着算。每一步的小误差可能累积，直到有下一笔可靠的测速值可用。",
+        "en": "With a fresh reading, the system can correct its speed estimate using the gap between measured and estimated speed. During the outage, it has to keep calculating from its previous estimate. Small errors can build up until another reliable reading is available."
       },
       "analogy": {
         "zh": "沿路按步数估算里程。看到路标时能检查估得准不准，路标隔得越久，步幅误差越可能累积。",
@@ -165,18 +165,18 @@
     },
     "S007": {
       "body": {
-        "zh": "接纳恢复后的读数要通过两项检查。即使仪器报告正常，也要看读数与预测的差距是否符合当前的不确定性。",
-        "en": "A returning observation has to pass two checks. Even when the instrument reports normal status, the discrepancy must be plausible given current uncertainty."
+        "zh": "仪器恢复后，新读数要过两关。系统先看仪器状态，再看新读数离预期多远，并结合自己当时估得有多准来判断这点差距是否合理。示例没有给出具体门槛。",
+        "en": "A new reading has to pass two checks after the instrument comes back. The system checks the instrument's status, then asks whether the gap from its expected reading is reasonable given how uncertain it is right then. The example gives no numeric cutoff."
       },
       "analogy": {
-        "zh": "电子秤重启后先看是否归零，再用一个重量已知的物件试称，确认读数合理后才继续用。",
-        "en": "After restarting a scale, you can check that it reads zero and verify it with an object of known weight before using it again."
+        "zh": "电子秤重启后，先看它是不是正常显示，再称一袋大概知道有多重的米。读数和预期差一点时，你原来就估得很粗，和原来估得很准，会影响你判断这个差距有多反常。",
+        "en": "After restarting a scale, first check that it is working, then weigh a bag of rice whose weight you roughly know. A small mismatch means something different if your original guess was rough than if you knew the weight closely."
       }
     },
     "S008": {
       "body": {
-        "zh": "两条日志对应两个事件。它们的时间差可以描述恢复底锁后等了多久才用上新测速值。",
-        "en": "The two timestamps record different events. Their difference measures the wait between bottom-lock recovery and the first accepted observation."
+        "zh": "日志记下测速仪什么时候重新收到稳定回声，以及系统什么时候第一次用上恢复后的读数。用后一个时刻减去前一个，就能看出回声回来后又等了多久。",
+        "en": "The log records when the sensor gets a stable echo again and when the system first uses a reading after that. Subtract the first time from the second to see how long the system waited after the echoes came back."
       },
       "analogy": {
         "zh": "列车几点到站、几点打开车门，可以分别记录。旅客真正能下车要看后一个时刻。",
@@ -185,8 +185,8 @@
     },
     "C001": {
       "body": {
-        "zh": "图中阴影表示只有惯性推算的阶段。事件的先后可以从图上看出，区间长度要回日志查。",
-        "en": "Shading marks inertial-only navigation. The diagram shows event order; timing must come from the log."
+        "zh": "看阴影两边的点，就能找到最后一个有效读数和下一次被接纳的读数。中间那段全靠机器人的运动传感器推算。想知道这段持续几秒，要看日志里的时钟记录。",
+        "en": "The dots on either side of the shading mark the last good reading and the next one the system accepts. In between, the robot relies on its motion sensors. To find out how many seconds that lasted, check the timestamped log."
       },
       "analogy": {
         "zh": "地铁线路图能告诉你先经过哪站，站与站之间画得多远不能拿来算里程。",
@@ -195,8 +195,8 @@
     },
     "S009": {
       "body": {
-        "zh": "本节列出正式验证要准备的参考记录和两个观察指标。",
-        "en": "This section identifies the reference records and the two measures needed for a formal evaluation."
+        "zh": "这节讲怎么测试这套做法。要有另一份可对照的测速记录，还要分别看观测断掉时的误差和读数恢复后的等待时间。",
+        "en": "This section shows how to test the setup. You need a separate speed record to compare against, and you have to track both the error while readings are missing and the wait after they return."
       },
       "analogy": {
         "zh": "给新温度计做测试时，先准备标准温度计，再决定测读数偏差还是测反应时间。",
@@ -205,28 +205,28 @@
     },
     "S010": {
       "body": {
-        "zh": "比较偏差前要统一时间戳和坐标系。记录不对齐也会制造看似很大的误差。",
-        "en": "Align timestamps and reference frames before comparing estimates. Misalignment itself can create a large apparent error."
+        "zh": "比较两份速度前，先确认数字说的是同一个时刻，方向也按同一套坐标来记。把早一秒的速度，或朝不同方向量出的速度分量拿来直接比，差距可能只是记录没有对齐。",
+        "en": "Before comparing speeds, make sure the numbers describe the same instant and use the same reference directions. Otherwise, some of the apparent gap may come from comparing different moments or different directions."
       },
       "analogy": {
-        "zh": "对比两台相机拍的比赛画面时，先把同一个发令动作对齐，再比较选手的位置。",
-        "en": "When comparing two videos of a race, align them at the same starting signal before comparing the runners' positions."
+        "zh": "用两台相机的画面比较选手跑到哪了，要先对齐同一个发令瞬间，再确认都沿赛道的同一方向量位置。两份测速记录也需要同时对齐时间和方向。",
+        "en": "To compare runners' positions in two videos, line both clips up at the same starting signal and measure along the track in the same direction. Speed records also need to agree on time and direction."
       }
     },
     "S011": {
       "body": {
-        "zh": "中断期间的误差衡量推算漂移，恢复后的等待时间衡量更新何时重新开始。两个指标回答不同问题。",
-        "en": "Error during the outage captures estimation drift. The wait after recovery measures when updates resume. Each metric answers a different question."
+        "zh": "测速断了以后，先看估出来的速度和参考速度差多少、差距怎么变。回声回来后再开始计时，看等多久才用到第一笔新读数。前一个数字说的是误差，后一个说的是时间。",
+        "en": "While the speed feed is down, see how far the estimate is from the reference and how that gap changes. Once the echoes return, time how long it takes for the first new reading to be used. One measure is the size of an error. The other is a delay."
       },
       "analogy": {
-        "zh": "网络中断时，已经丢了多少资料和重新连上后多久才同步完成，是两件独立的事。",
-        "en": "During a connection outage, the amount of data lost and the time needed to finish synchronization after reconnection are different measures."
+        "zh": "电子记分器断线时，工作人员可以先手工记分。事后可以查手工记录差了多少分，也可以查设备重连后等了多久才显示新分数。",
+        "en": "When an electronic scoreboard loses its connection, someone can keep score by hand. Afterwards, you can check how many points the manual tally was off and how long the scoreboard took to show a new score after reconnecting."
       }
     },
     "S012": {
       "body": {
-        "zh": "这里演示的是切换逻辑。性能数字需要用实测值和独立参考验证。",
-        "en": "This is a description of the switching logic. Performance claims need measured observations and an independent reference."
+        "zh": "示例讲清了什么时候该继续推算、什么时候可以重新用测速读数。想知道实际巡检里估得有多准、恢复有多快，还需要把现场记录和独立参考对在一起看。",
+        "en": "The example shows when to keep estimating and when to start using speed readings again. To find out how accurate it is or how quickly it recovers in a real survey, compare the field logs with an independent reference."
       },
       "analogy": {
         "zh": "组装说明能让你知道桌子怎么拼，实际能承受多重还要做负重试验。",
@@ -235,32 +235,32 @@
     },
     "S013": {
       "body": {
-        "zh": "0 秒表示底锁恢复当下就有观测通过。第三种情境的记录提前结束，这个等待时间未知。",
-        "en": "Zero means an observation was accepted when bottom lock returned. The wait in the third run is unknown because recording stopped first."
+        "zh": "从稳定回声恢复的那一刻开始数。立刻用上读数就记 0 秒，晚 3 秒用上就记 3 秒。第三次在读数通过前就停止记录，所以等待时长留空。",
+        "en": "Start the clock when stable echoes come back. Record 0 s if a reading passes immediately and 3 s if it passes three seconds later. In the third case, the record stops before a reading passes, so the wait is unknown."
       },
       "analogy": {
-        "zh": "排队记录里，马上办完是等待 0 分钟。记录员离开时还没办完，应留空等待时间。",
-        "en": "Immediate service is a zero-minute wait. If the record ends before service begins, the waiting time is missing."
+        "zh": "排队时一到就被叫号，等待时间是 0 分钟。记录员离开时你还没被叫到，记录只能留空，实际等了多久还不知道。",
+        "en": "If your number is called as soon as you arrive, your wait is zero minutes. If the person recording the line leaves before your number is called, the wait goes down as unknown."
       }
     },
     "S014": {
       "body": {
-        "zh": "表 2 把每次 120 秒的记录拆成有多普勒辅助、仅惯性推算两部分，并单列恢复后的等待时间。三列口径不同：前两项相加为 120 秒，等待时间是单独测量的。",
-        "en": "Table 2 splits each 120 s run into Doppler-aided and inertial-only time and lists the post-recovery wait separately. The first two add up to 120 s; the wait is a separate measure."
+        "zh": "表 2 说每次记录 120 秒。延后通过那组，用到多普勒测速的时间是 99 秒，只靠惯性推算是 18 秒，合起来是 117 秒。表中另列了 3 秒等待，但没有说明这段等待和前两项的关系。",
+        "en": "Table 2 gives a total of 120 s per run. In the delayed case, 99 s with Doppler aid and 18 s on inertial sensors alone add up to 117 s. The table lists a 3 s wait separately and leaves its relationship to those two durations unspecified."
       },
       "analogy": {
-        "zh": "像把一天的通勤拆成地铁时间和步行时间，再单独记下在站台等车的分钟数。",
-        "en": "Like splitting a commute into train time and walking time, and noting platform waiting time separately."
+        "zh": "假设一次通勤用了 60 分钟，表上写着乘车 40 分钟、步行 17 分钟，旁边还记着等车 3 分钟。要先知道等车有没有算进前两项，才能解释这三个数怎么合成总时间。",
+        "en": "Imagine a 60-minute commute with 40 minutes on the train, 17 walking, and a separate entry for 3 minutes of waiting. To reconcile the total, first check whether the wait was already counted in either of the first two entries."
       }
     },
     "E001": {
       "body": {
-        "zh": "式 (1) 是常见的新息门限检验：新息 ν 按其协方差 S 归一化后的平方马氏距离 d² 小于阈值 γ 才接纳观测。原文未给 γ，这里仅示意 S007 中“结合当前不确定性判断偏差大小”的一种写法。",
-        "en": "Eq. (1) is a standard innovation gate: the observation is accepted when the squared Mahalanobis distance d² of the innovation ν, normalised by its covariance S, is below γ. The sample gives no γ; this only illustrates one way to implement the check in S007."
+        "zh": "式 (1) 帮系统判断新读数的偏差有多反常。先算实际读数与预期读数的差 ν，叫作新息。再按这种差值预计会波动多大（用协方差 S 描述），换成一个分数 d²。分数低于门槛 γ，这项检查就通过。示例未给出门槛的数值。",
+        "en": "Eq. (1) checks how unusual the new reading is. Start with the gap between the actual and expected readings, ν, called the innovation. Use S, which describes how the gaps can vary together, to turn that gap into a score d². A score below the cutoff γ passes this check. The example leaves the cutoff unspecified."
       },
       "analogy": {
-        "zh": "同样差 5 分钟，赶飞机和赶公交的“离谱程度”不同：要按各自允许的波动来衡量偏差。",
-        "en": "Being 5 minutes off means different things for a flight and a bus: judge the gap against the usual spread."
+        "zh": "假设公交都比预计晚 2 分钟。平时波动约 1 分钟时，按「差值除以常见波动，再平方」算，分数是 (2 ÷ 1)² = 4。平时波动约 2 分钟时，分数是 (2 ÷ 2)² = 1。同样晚 2 分钟，在到点更准的线路上显得更反常。",
+        "en": "Take two buses that are both 2 minutes late. If the usual spread is 1 minute, divide the gap by that spread and square the result: (2 ÷ 1)² = 4. With a spread of 2 minutes, (2 ÷ 2)² = 1. The same delay is more unusual on the route that usually runs closer to schedule."
       }
     }
   },
@@ -271,8 +271,8 @@
         "en": "From bottom-lock recovery to first acceptance"
       },
       "body": {
-        "zh": "以底锁恢复时刻为零点。表 1 的三种情境用于演示如何记录时间差，第三种情境没有可绘制的数值。",
-        "en": "Bottom-lock recovery is the time origin. The three cases from Table 1 illustrate how to record the delay. The third case has no value to plot."
+        "zh": "从测速仪恢复的那一刻开始计时。前两种情境的演示等待时间分别是 0 秒和 3 秒。第三种到记录结束时仍没有读数通过，图上标为缺失。",
+        "en": "Start the clock when the sensor comes back. The example waits in the first two cases are 0 s and 3 s. No reading passes before the third record ends, so the chart marks that wait as missing."
       },
       "sources": [
         "S013"
@@ -313,12 +313,12 @@
     },
     {
       "title": {
-        "zh": "每次记录的时间构成（表 2）",
-        "en": "Time budget per run (Table 2)"
+        "zh": "有测速辅助与仅惯性推算的时长（表 2）",
+        "en": "Time with Doppler aid and with inertial sensors alone (Table 2)"
       },
       "body": {
-        "zh": "两列来自表 2：有多普勒辅助的时长与仅惯性推算的时长，两者之和为每次记录的 120 秒。",
-        "en": "Both series come from Table 2. Doppler-aided plus inertial-only time equals the 120 s run length."
+        "zh": "两种颜色分别表示用到多普勒测速和只靠惯性推算的时长。延后通过那组，两根柱子加起来是 99 + 18 = 117 秒，表中报告该次记录共 120 秒。另列的 3 秒等待与这两项的关系需要核对。",
+        "en": "The two colors show time with Doppler aid and time on inertial sensors alone. In the delayed case, the bars add up to 99 + 18 = 117 s while the table reports a 120 s run. It lists a 3 s wait separately, and how that wait relates to the bars still needs checking."
       },
       "sources": [
         "S014"
@@ -375,8 +375,8 @@
         "en": "Inertial-only time by scenario (Table 2)"
       },
       "body": {
-        "zh": "把三种情境的仅惯性推算时长合在一起看占比。合计 55 秒是三次记录之和，不是某一次记录的时长。",
-        "en": "Shares of the combined inertial-only time. The 55 s total sums three runs; it is not the length of any single run."
+        "zh": "先把三次记录里只靠惯性推算的时间加起来，12 + 18 + 25 = 55 秒。再看每种情境各占这 55 秒的多少，第三种用时最长。",
+        "en": "Add the time on inertial sensors alone across the three runs: 12 + 18 + 25 = 55 s. Each slice is a case's share of those 55 seconds. The third case spent the most time on inertial sensors alone."
       },
       "sources": [
         "S014"
