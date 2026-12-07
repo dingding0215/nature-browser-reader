@@ -7,6 +7,8 @@
   const root = document.documentElement;
   const $ = (selector, scope = document) => scope.querySelector(selector);
   const $$ = (selector, scope = document) => [...scope.querySelectorAll(selector)];
+  const agentHosted = Boolean($('meta[name="reader-agent-session"]')?.content);
+  root.classList.toggle('agent-mode', agentHosted);
   const PREFIX = 'nature-browser-reader';
   const paperKey = name => `${PREFIX}:${data.paperKey}:${name}`;
 
@@ -111,12 +113,20 @@
   let activeTab = 'overview';
   function selectTab(target, focus = false) {
     activeTab = target;
+    $('#agent-open').setAttribute('aria-pressed', String(target === 'agent'));
     for (const tab of tabs) {
       const selected = tab.dataset.panel === target;
       tab.setAttribute('aria-selected', String(selected));
       tab.tabIndex = selected ? 0 : -1;
       document.getElementById(tab.getAttribute('aria-controls')).hidden = !selected;
-      if (selected && focus) tab.focus();
+      if (selected) {
+        const strip = tab.parentElement;
+        const outer = strip.getBoundingClientRect();
+        const inner = tab.getBoundingClientRect();
+        if (inner.right > outer.right) strip.scrollLeft += inner.right - outer.right;
+        else if (inner.left < outer.left) strip.scrollLeft += inner.left - outer.left;
+        if (focus) tab.focus({ preventScroll: true });
+      }
     }
     if (target === 'close' && settings.follow) showClose(spyBlock, false);
   }
@@ -733,11 +743,31 @@
   let pendingSelection = null;
   let activeMark = null;
   let searchSelecting = false;
+  let agentPassage = null;
 
   function hidePopovers() {
     selectionPop.hidden = true;
     markPop.hidden = true;
   }
+
+  function askAbout(excerpt) {
+    agentPassage = excerpt?.blockId ?? spyBlock;
+    if (settings.focus) setFocus(false);
+    selectTab('agent');
+    if (isSplit()) guide.scrollTop = 0;
+    else guide.scrollIntoView({ block: 'start' });
+    if (excerpt) document.dispatchEvent(new CustomEvent('reader:attach-passage', { detail: excerpt }));
+    else $('#agent-question').focus({ preventScroll: true });
+  }
+
+  $('#agent-open').addEventListener('click', () => askAbout());
+  $('#agent-current').addEventListener('click', () => {
+    const id = isSplit() ? spyBlock : agentPassage ?? spyBlock;
+    const section = sections.get(id);
+    const preferred = language === 'zh' ? '.translation' : '.original';
+    const part = section?.querySelector(preferred) ?? section?.querySelector('.original, .translation, .equation-tex code');
+    if (part) askAbout({ blockId: id, text: plainText(part) });
+  });
 
   function place(pop, rect) {
     pop.hidden = false;
@@ -792,6 +822,8 @@
       highlights.add(picked, button.dataset.hlColor);
     } else if (button.dataset.selAction === 'copy') {
       copyText(`“${picked.text.trim()}”\n—— ${citeShort(picked.blockId)}`, L('已复制摘录及出处', 'Quote copied with its source'));
+    } else if (button.dataset.selAction === 'ask') {
+      askAbout(picked);
     } else {
       notes.startNote({ sourceId: picked.blockId, quote: picked, kind: button.dataset.selAction });
     }
@@ -813,6 +845,7 @@
     if (!item) return;
     if (button.dataset.markColor) highlights.recolor(item.id, button.dataset.markColor);
     else if (button.dataset.markAction === 'delete') highlights.remove(item.id);
+    else if (button.dataset.markAction === 'ask') askAbout(item);
     else notes.startNote({ sourceId: item.blockId, quote: item, existingHighlight: item.id });
     hidePopovers();
   });
@@ -1299,7 +1332,7 @@
     }
   }
   function loadMath() {
-    if (!data.hasMath) return;
+    if (!data.hasMath || agentHosted) return;
     const base = 'https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/';
     document.head.append(node('link', { rel: 'stylesheet', href: `${base}katex.min.css` }));
     const script = node('script', { src: `${base}katex.min.js`, async: true });

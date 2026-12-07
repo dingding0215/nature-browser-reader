@@ -25,6 +25,16 @@ python skills/nature-browser-reader/scripts/render_shelf.py --folder demo
 
 网页可离线打开。含公式的页面联网时会从 cdnjs 加载 KaTeX，离线时显示 LaTeX 源码。
 
+## 划线提问
+
+登录 Codex CLI 后，从仓库根目录运行下面的命令，再打开终端显示的本地地址。
+
+```sh
+python skills/nature-browser-reader/scripts/serve_reader.py --reader demo/reader.html
+```
+
+选中正文中的文字并点「问 Agent」。右栏会带上引文和出处，回复边生成边显示。也可直接在「问 Agent」面板输入问题。更多用法见[启动 Agent 问答](skills/nature-browser-reader/references/agent-chat.md)。
+
 ## 许可证
 
 [MIT](LICENSE)

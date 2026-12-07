@@ -13,6 +13,7 @@ from urllib.parse import quote
 
 TEMPLATE = Path(__file__).resolve().parents[1] / "assets" / "reader.html"
 SCRIPT = TEMPLATE.with_name("reader.js")
+AGENT_SCRIPT = TEMPLATE.with_name("reader_agent.js")
 SOURCE_ID = re.compile(r"[A-Za-z][A-Za-z0-9_-]*")
 PLACEHOLDER = re.compile(r"@@([A-Z_]+)@@")
 DOI_PATTERN = re.compile(r"10\.\d{4,9}/[^\s<>\"']+", re.IGNORECASE)
@@ -974,7 +975,7 @@ def render_reader(source_map, guide, source_root=None, shelf_url="", badge="PAPE
     data_json = json.dumps(reader_data, ensure_ascii=False).replace("<", "\\u003c")
     shelf = ""
     if shelf_url:
-        shelf = f'<a class="chip-button" href="{escape(shelf_url)}">← {ui("返回书架", "Library")}</a>'
+        shelf = f'<a class="chip-button reader-shelf-link" href="{escape(shelf_url)}">← {ui("返回书架", "Library")}</a>'
     topbar_title = ui(title_zh or title, title or title_zh)
 
     content = {
@@ -991,6 +992,7 @@ def render_reader(source_map, guide, source_root=None, shelf_url="", badge="PAPE
         "REVIEWS": render_reviews(guide, blocks),
         "READER_DATA": data_json,
         "READER_SCRIPT": SCRIPT.read_text(encoding="utf-8").replace("</script", "<\\/script"),
+        "AGENT_SCRIPT": AGENT_SCRIPT.read_text(encoding="utf-8").replace("</script", "<\\/script"),
     }
     template = TEMPLATE.read_text(encoding="utf-8")
     return PLACEHOLDER.sub(lambda match: content[match[1]], template)
@@ -1007,7 +1009,7 @@ def main():
 
     if args.output.suffix.lower() != ".html":
         parser.error("--output needs an .html file")
-    if args.output.resolve() in {args.source_map.resolve(), args.guide.resolve(), TEMPLATE, SCRIPT}:
+    if args.output.resolve() in {args.source_map.resolve(), args.guide.resolve(), TEMPLATE, SCRIPT, AGENT_SCRIPT}:
         parser.error("--output must be a separate file")
     try:
         html = render_reader(
