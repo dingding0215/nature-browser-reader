@@ -14,6 +14,7 @@ from urllib.parse import quote
 TEMPLATE = Path(__file__).resolve().parents[1] / "assets" / "reader.html"
 SCRIPT = TEMPLATE.with_name("reader.js")
 AGENT_SCRIPT = TEMPLATE.with_name("reader_agent.js")
+STUDY_SCRIPT = TEMPLATE.with_name("reader_study.js")
 SOURCE_ID = re.compile(r"[A-Za-z][A-Za-z0-9_-]*")
 PLACEHOLDER = re.compile(r"@@([A-Z_]+)@@")
 DOI_PATTERN = re.compile(r"10\.\d{4,9}/[^\s<>\"']+", re.IGNORECASE)
@@ -118,7 +119,7 @@ def paragraph(content, css="card-body"):
 def analogy(content):
     if not any(content.values()):
         return ""
-    tag = ui("现实对比情境（假设场景）", "Everyday analogy (hypothetical)")
+    tag = ui("打个比方（假设的场景）", "An everyday comparison (made up)")
     return f'<div class="analogy"><span class="analogy-tag">{tag}</span>{paragraph(content)}</div>'
 
 
@@ -140,10 +141,10 @@ def source_label(block):
     block_id = block["id"]
     texts = label(block_id, block_id)
     if type(page) is int and page > 0:
-        texts = label(f"第 {page} 页 · {block_id}", f"p. {page} · {block_id}")
+        texts = label(f"第 {page} 页 {block_id}", f"p. {page}, {block_id}")
     if block.get("confidence") == "low":
-        texts["zh"] += " · 待核对"
-        texts["en"] += " · Verify"
+        texts["zh"] += "（待核对）"
+        texts["en"] += " (verify)"
     return texts
 
 
@@ -247,7 +248,7 @@ class Figures:
             return f'<img data-same-as="{fig_id}" alt="{alt}" loading="lazy" data-zoom="{fig_id}">'
         src = image_data(field(figure, "image_path"), self.root)
         if not src:
-            return empty("原图未能嵌入。", "Original figure unavailable in this file.")
+            return empty("这张图没能放进网页，请看原文。", "This figure could not be included; see the original paper.")
         self.embedded.add(fig_id)
         return f'<img id="figimg-{fig_id}" src="{src}" alt="{alt}" loading="lazy" data-zoom="{fig_id}">'
 
@@ -318,9 +319,10 @@ def block_actions(block):
     return (
         f'<div class="block-actions"><a class="source-label" href="#source-{block_id}">{bilingual(source_label(block))}</a>'
         f'<span class="block-tools">'
-        f'<button type="button" class="mini-button" data-read-block="{block_id}">{ui("精读", "Explain")}</button>'
-        f'<button type="button" class="mini-button" data-note-block="{block_id}">{ui("笔记", "Note")}</button>'
+        f'<button type="button" class="mini-button" data-read-block="{block_id}">{ui("讲解", "Explain")}</button>'
+        f'<button type="button" class="mini-button" data-note-block="{block_id}">{ui("记笔记", "Note")}</button>'
         f'<button type="button" class="mini-button" data-copy-block="{block_id}">{ui("复制", "Copy")}</button>'
+        f'<button type="button" class="mini-button" data-fav-block="{block_id}">{ui("收藏", "Save")}</button>'
         f'</span></div>'
     )
 
@@ -333,7 +335,7 @@ def render_equation(block, equations):
     latex = field(entry, "latex") or block["original_text"]
     number = field(entry, "equation_number") if entry else ""
     confidence = entry.get("confidence") or block.get("confidence")
-    flag = f'<span class="low-confidence">{ui("低置信转写", "Low-confidence transcription")}</span>' if confidence == "low" else ""
+    flag = f'<span class="low-confidence">{ui("公式可能识别有误，请对照原文", "May be misread; check the original")}</span>' if confidence == "low" else ""
     number_html = f'<span class="equation-number">({escape(number)})</span>' if number else '<span></span>'
     crop = image_data(field(entry, "image_path"), Figures.root_for_equations) if entry else ""
     image = f'<img class="equation-image" src="{crop}" alt="Equation {escape(number or block_id)}">' if crop else ""
@@ -351,8 +353,8 @@ def render_block(block, glossary, figures, equations):
     kind = block.get("type") or "paragraph"
     if kind == "equation":
         return render_equation(block, equations)
-    original = glossary.annotate(escape(block["original_text"]), True) or ui("此段原文未收录。", "Original passage unavailable.")
-    translation = glossary.annotate(escape(block["translation"]), False) or ui("此段译文未收录。", "Translation unavailable.")
+    original = glossary.annotate(escape(block["original_text"]), True) or ui("这段原文没有提取到。", "The original text of this passage is missing.")
+    translation = glossary.annotate(escape(block["translation"]), False) or ui("这段还没有译文。", "No translation for this passage yet.")
     page = block.get("page") or ""
     css = {"heading": "source-heading", "caption": "source-caption", "table": "source-table",
            "table_row": "source-table", "note": "source-note"}.get(kind, "source-paragraph")
@@ -421,7 +423,7 @@ def render_overview(guide, blocks, ordered, glossary):
     html = []
     for index, card in enumerate(cards, start=1):
         context = f"guide card {index}"
-        title = card_title(card, context, index)
+        title = card_title(card, context)
         body = paragraph(localized(card.get("body"), f"{context} body"))
         example = analogy(localized(card.get("analogy"), f"{context} analogy", optional=True))
         links = source_links(evidence(card.get("sources"), blocks, context))
@@ -437,7 +439,7 @@ def render_overview(guide, blocks, ordered, glossary):
             items.append(f'<li><a href="#source-{block["id"]}"><span>{name}</span><small>{page_text}</small></a></li>')
         html.append(
             f'<nav class="section-index" aria-labelledby="section-index-title"><h3 id="section-index-title">'
-            f'{ui("章节索引", "Section index")}</h3><ul>{"".join(items)}</ul></nav>'
+            f'{ui("各节一览", "Sections")}</h3><ul>{"".join(items)}</ul></nav>'
         )
     if glossary.entries:
         rows = []
@@ -471,7 +473,7 @@ def render_close_read(guide, blocks, ordered):
         title = localized(record.get("title"), f"{context} title", optional=True)
         body = localized(record.get("body"), f"{context} body", optional=True)
         example = analogy(localized(record.get("analogy"), f"{context} analogy", optional=True))
-        text = paragraph(body) or empty("此段暂无精读说明。", "No close-reading note for this passage.")
+        text = paragraph(body) or empty("这段没有单独讲解，可以选中原文点「提问」。", "No explanation for this passage. Select text and choose Ask.")
         excerpt = ""
         if block["original_text"] and block.get("type") not in {"heading", "equation"}:
             short = label(block["translation"][:400], block["original_text"][:600])
@@ -488,9 +490,9 @@ def render_close_read(guide, blocks, ordered):
 
 def render_reviews(guide, blocks):
     levels = {
-        "major": label("主要问题", "Major issue"),
-        "minor": label("次要问题", "Minor issue"),
-        "check": label("待核查", "To verify"),
+        "major": label("要紧的问题", "Major"),
+        "minor": label("小问题", "Minor"),
+        "check": label("需要核对", "To check"),
     }
     cards = []
     for index, card in enumerate(objects(guide.get("reviews"), "reviews"), start=1):
@@ -499,7 +501,7 @@ def render_reviews(guide, blocks):
         if severity and severity not in levels:
             raise ValueError(f"{context} has unknown severity: {severity}")
         badge = f'<span class="review-severity">{bilingual(levels[severity])}</span>' if severity else "<span></span>"
-        done = f'<label class="review-done"><input type="checkbox" data-review-done="{index}"> {ui("已处理", "Resolved")}</label>'
+        done = f'<label class="review-done"><input type="checkbox" data-review-done="{index}"> {ui("看过了", "Checked")}</label>'
         title = card_title(card, context)
         body = paragraph(localized(card.get("body"), f"{context} body"))
         links = source_links(evidence(card.get("sources"), blocks, context))
@@ -507,7 +509,7 @@ def render_reviews(guide, blocks):
             f'<article class="review-card" data-review="{index}" data-severity="{severity or "none"}">'
             f'<div class="review-top">{badge}{done}</div>{title}{body}{links}</article>'
         )
-    return "".join(cards) or empty("暂无预生成的审稿要点。", "No prepared review points.")
+    return "".join(cards) or empty("这篇没有预先列出要核对的地方。", "No checks were prepared for this paper.")
 
 
 def review_data(guide):
@@ -520,6 +522,173 @@ def review_data(guide):
             "sources": [s for s in card.get("sources") or [] if isinstance(s, str)],
         })
     return result
+
+
+# ---------------------------------------------------------------- writing analysis and related work
+
+STEP_ROLES = {
+    "background": label("先说大背景", "Big picture"),
+    "context": label("再收窄", "Narrowing down"),
+    "prior": label("别人做过什么", "What others did"),
+    "gap": label("哪里还不够", "What’s missing"),
+    "question": label("要回答的问题", "The question"),
+    "approach": label("这篇怎么做", "What they did"),
+    "evidence": label("拿什么证明", "The evidence"),
+    "claim": label("得出什么", "What they claim"),
+    "limit": label("还没做到的", "Limits"),
+    "other": label("其他", "Other"),
+}
+RELATIONS = {
+    "same_problem": label("同一问题", "Same problem"),
+    "same_method": label("同类方法", "Similar method"),
+    "baseline": label("拿来对比的", "Baseline"),
+    "follow_up": label("后续工作", "Follow-up"),
+    "survey": label("综述", "Survey"),
+    "contrast": label("走另一条路", "Different route"),
+    "other": label("有关联", "Related"),
+}
+
+
+def optional_sources(record, blocks, context):
+    sources = record.get("sources")
+    if sources in (None, []):
+        return []
+    return [block["id"] for block in evidence(sources, blocks, context)]
+
+
+def text_or_empty(record, key, context):
+    return localized(record.get(key), f"{context} {key}", optional=True)
+
+
+def writing_data(guide, blocks):
+    """Validate guide.writing and return a JSON-ready copy for the page script."""
+    writing = guide.get("writing")
+    if writing is None:
+        return None
+    if not isinstance(writing, dict):
+        raise ValueError("writing must be an object")
+    result = {}
+    story = writing.get("storyline")
+    if story is not None:
+        if not isinstance(story, dict):
+            raise ValueError("writing.storyline must be an object")
+        steps = []
+        for index, step in enumerate(objects(story.get("steps"), "writing.storyline steps", required=True), start=1):
+            context = f"writing.storyline step {index}"
+            role = field(step, "role") or "other"
+            if role not in STEP_ROLES:
+                raise ValueError(f"{context} has unknown role: {role}")
+            name = localized(step.get("label"), f"{context} label", optional=True)
+            steps.append({
+                "role": role,
+                "label": name if any(name.values()) else STEP_ROLES[role],
+                "body": localized(step.get("body"), f"{context} body"),
+                "sources": [b["id"] for b in evidence(step.get("sources"), blocks, context)],
+            })
+        result["storyline"] = {"pattern": text_or_empty(story, "pattern", "writing.storyline"), "steps": steps}
+    funnel = writing.get("funnel")
+    if funnel is not None:
+        if not isinstance(funnel, dict):
+            raise ValueError("writing.funnel must be an object")
+        section = field(funnel, "section")
+        if section and (section not in blocks or blocks[section].get("type") != "heading"):
+            raise ValueError(f"writing.funnel section must be a heading block: {section}")
+        levels = []
+        for index, level in enumerate(objects(funnel.get("levels"), "writing.funnel levels", required=True), start=1):
+            context = f"writing.funnel level {index}"
+            levels.append({
+                "label": localized(level.get("label"), f"{context} label"),
+                "body": localized(level.get("body"), f"{context} body"),
+                "template": text_or_empty(level, "template", context),
+                "sources": [b["id"] for b in evidence(level.get("sources"), blocks, context)],
+            })
+        result["funnel"] = {"section": section, "note": text_or_empty(funnel, "note", "writing.funnel"), "levels": levels}
+    pairs = []
+    for index, pair in enumerate(objects(writing.get("contributions"), "writing.contributions"), start=1):
+        context = f"writing.contributions item {index}"
+        pairs.append({
+            "gap": localized(pair.get("gap"), f"{context} gap"),
+            "contribution": localized(pair.get("contribution"), f"{context} contribution"),
+            "evidence": text_or_empty(pair, "evidence", context),
+            "sources": [b["id"] for b in evidence(pair.get("sources"), blocks, context)],
+        })
+    if pairs:
+        result["contributions"] = pairs
+    sections = []
+    seen = set()
+    for index, section in enumerate(objects(writing.get("sections"), "writing.sections"), start=1):
+        context = f"writing.sections item {index}"
+        heading = field(section, "id")
+        if heading not in blocks or blocks[heading].get("type") != "heading":
+            raise ValueError(f"{context} id must be a heading block: {heading!r}")
+        if heading in seen:
+            raise ValueError(f"{context} repeats section {heading}")
+        seen.add(heading)
+        moves = []
+        for move_index, move in enumerate(objects(section.get("moves"), f"{context} moves", required=True), start=1):
+            move_context = f"{context} move {move_index}"
+            moves.append({
+                "label": localized(move.get("label"), f"{move_context} label"),
+                "body": localized(move.get("body"), f"{move_context} body"),
+                "template": text_or_empty(move, "template", move_context),
+                "sources": [b["id"] for b in evidence(move.get("sources"), blocks, move_context)],
+            })
+        sections.append({
+            "id": heading,
+            "title": text_or_empty(section, "title", context),
+            "purpose": text_or_empty(section, "purpose", context),
+            "moves": moves,
+            "transition": text_or_empty(section, "transition", context),
+            "reuse": text_or_empty(section, "reuse", context),
+        })
+    if sections:
+        result["sections"] = sections
+    return result or None
+
+
+def related_data(guide, blocks):
+    related = guide.get("related")
+    if related is None:
+        return None
+    if not isinstance(related, dict):
+        raise ValueError("related must be an object")
+    items = []
+    for index, item in enumerate(objects(related.get("items"), "related.items"), start=1):
+        context = f"related item {index}"
+        title = field(item, "title")
+        if not title:
+            raise ValueError(f"{context} needs a title")
+        relation = field(item, "relation") or "other"
+        if relation not in RELATIONS:
+            raise ValueError(f"{context} has unknown relation: {relation}")
+        doi = doi_value(item)
+        url = field(item, "url")
+        if url and not re.match(r"https?://", url):
+            raise ValueError(f"{context} url must start with http(s)://")
+        year = item.get("year")
+        items.append({
+            "title": title,
+            "authors": author_list(item),
+            "year": year if type(year) is int else None,
+            "venue": field(item, "venue"),
+            "doi": doi,
+            "url": url or (f"https://doi.org/{doi}" if doi else ""),
+            "relation": relation,
+            "similar": text_or_empty(item, "similar", context),
+            "different": text_or_empty(item, "different", context),
+            "borrow": text_or_empty(item, "borrow", context),
+            "sources": optional_sources(item, blocks, context),
+        })
+    query = related.get("query")
+    if query is not None and (not isinstance(query, str) or len(query) > 300):
+        raise ValueError("related.query must be a short English keyword string")
+    return {
+        "query": (query or "").strip(),
+        "note": text_or_empty(related, "note", "related"),
+        "source": field(related, "source"),
+        "as_of": field(related, "as_of"),
+        "items": items,
+    }
 
 
 # ---------------------------------------------------------------- paper heading
@@ -563,7 +732,7 @@ def render_paper_head(paper, guide, blocks):
         citation += (": " if volume else (", " if citation else "")) + pages
     published = bibliographic_value(paper, "publication_date")
     if citation or published:
-        date = ui(f"（{published} 在线发表）", f" (published {published})") if published else ""
+        date = ui(f"，{published} 上线", f", online {published}") if published else ""
         items.append(escape(citation) + date)
     doi = doi_value(paper)
     if doi:
@@ -584,7 +753,7 @@ def render_paper_head(paper, guide, blocks):
     as_of = bibliographic_value(paper, "citation_as_of")
     if type(count) is int and count >= 0 and source and as_of:
         items.append(
-            f'<span title="{escape(as_of)}">{ui(f"{source} 引用量 {count:,}", f"{source} citations {count:,}")}</span>'
+            f'<span title="{escape(as_of)}">{ui(f"被引 {count:,} 次（{source}）", f"Cited {count:,} times ({source})")}</span>'
         )
     for index, fact in enumerate(objects(guide.get("metadata"), "metadata"), start=1):
         context = f"metadata item {index}"
@@ -610,7 +779,7 @@ def render_paper_head(paper, guide, blocks):
     extra = []
     affiliations = text_list(paper.get("affiliations"))
     if any(affiliations.values()):
-        extra.append(f'{ui("作者单位：", "Affiliations: ")}{bilingual(affiliations)}')
+        extra.append(f'{ui("单位：", "Affiliations: ")}{bilingual(affiliations)}')
     funding = text_list(paper.get("funding"))
     if any(funding.values()):
         extra.append(f'{ui("资助：", "Funding: ")}{bilingual(funding)}')
@@ -618,20 +787,21 @@ def render_paper_head(paper, guide, blocks):
 
     tools = [
         f'<button type="button" class="chip-button" id="cite-toggle" aria-expanded="false" aria-controls="cite-menu">'
-        f'{ui("复制引用", "Cite")} ▾</button>',
+        f'{ui("复制引用格式", "Copy citation")}</button>',
     ]
     if doi:
         tools.append(
             f'<a class="chip-button" href="https://doi.org/{escape(quote(doi, safe="/"))}" target="_blank" rel="noopener">'
-            f'{ui("打开原文", "Open publisher page")} ↗</a>'
+            f'{ui("去出版社看原文", "Open publisher page")}</a>'
         )
-    tools.append(f'<button type="button" class="chip-button" data-export-md>{ui("导出笔记 Markdown", "Export notes (Markdown)")}</button>')
+    tools.append(f'<button type="button" class="chip-button" data-fav-paper aria-pressed="false">☆ {ui("收藏全文", "Save paper")}</button>')
+    tools.append(f'<button type="button" class="chip-button" data-export-md>{ui("把笔记导出成 Markdown", "Export notes")}</button>')
     cite_menu = (
         '<div class="menu" id="cite-menu" hidden role="menu">'
         f'<button type="button" data-cite="gb">GB/T 7714—2015</button>'
         f'<button type="button" data-cite="apa">APA 7</button>'
         f'<button type="button" data-cite="bibtex">BibTeX</button>'
-        f'<p class="menu-note">{ui("作者姓名格式按规则自动生成，投稿前请核对。", "Author names are formatted automatically; check before submission.")}</p></div>'
+        f'<p class="menu-note">{ui("作者名是按规则自动排的，正式用之前核对一下。", "Author names are formatted automatically. Check them before you use this.")}</p></div>'
     )
     return (
         f'{venue_line}<h1 id="paper-title">{heading}</h1>{byline}{affil}'
@@ -760,7 +930,7 @@ def render_stacked(categories, headings, numbers):
             tip = escape(f"{plain_title(categories[c_index])}: {format_number(value)} ({share:.1f}%)")
             segments.append(f'<span class="seg" style="width:{share:.4f}%;background:{color(c_index)}" title="{tip}"></span>')
         missing = [plain_title(categories[i]) for i, v in enumerate(values) if v is None]
-        miss = f'<p class="chart-unit">{ui("缺失：", "Missing: ")}{escape("、".join(missing))}</p>' if missing else ""
+        miss = f'<p class="chart-unit">{ui("没有数据：", "No data: ")}{escape("、".join(missing))}</p>' if missing else ""
         rows.append(
             f'<div class="stack-row"><div class="stack-head"><span>{ui_texts(headings[s_index])}</span>'
             f'<span class="stack-n">N = {format_number(total)}</span></div>'
@@ -823,7 +993,7 @@ def render_chart(chart, context):
         for i, category in enumerate(categories)
     )
     table = (
-        f'<details class="chart-data"><summary>{ui("查看数据表", "View data table")}</summary><div class="table-wrap">'
+        f'<details class="chart-data"><summary>{ui("看具体数字", "Show the numbers")}</summary><div class="table-wrap">'
         f'<table><caption>{ui_texts(unit)}</caption><thead><tr><th scope="col">{ui("类别", "Category")}</th>{cells}</tr></thead>'
         f'<tbody>{body}</tbody></table></div></details>'
     )
@@ -861,7 +1031,7 @@ def render_visuals(guide, blocks, ordered, figures):
     for fig_id, figure in figures.records.items():
         if fig_id in shown_figures:
             continue
-        title = ui(f"原图 · {fig_id}", f"Original figure · {fig_id}")
+        title = ui(f"原图 {fig_id}", f"Figure {fig_id}")
         picture = figure_card(figure, figures, blocks)
         references = (field(figure, "caption_id"), field(figure, "placed_after"))
         selected = [blocks[ref] for ref in dict.fromkeys(references) if ref in blocks]
@@ -869,10 +1039,10 @@ def render_visuals(guide, blocks, ordered, figures):
     for block in ordered:
         if block.get("type") not in {"table", "table_row"} or block["id"] in cited_tables:
             continue
-        title = ui("原表文字", "Original table text")
+        title = ui("原表内容", "Table text")
         table = paragraph(label(block["translation"], block["original_text"]))
         cards.append(f'<article class="visual-card"><h3>{title}</h3>{table}{source_links([block])}</article>')
-    return "".join(cards) or empty("暂无可核对的图表。", "No source figures or chart data available.")
+    return "".join(cards) or empty("这篇没有可以展示的图表。", "No figures or chart data for this paper.")
 
 
 # ---------------------------------------------------------------- contents drawer
@@ -906,7 +1076,7 @@ def render_toc(ordered, figures, blocks, eq_numbers=None):
                 f'<small data-content-lang="en">{escape(block["original_text"][:70])}</small></a></li>'
             )
     if visuals:
-        parts.append(f'<p class="toc-group">{ui("图与表", "Figures & tables")}</p><ul class="toc-list">{"".join(visuals)}</ul>')
+        parts.append(f'<p class="toc-group">{ui("图和表", "Figures and tables")}</p><ul class="toc-list">{"".join(visuals)}</ul>')
     equations = [b for b in ordered if b.get("type") == "equation"]
     if equations:
         links = "".join(
@@ -926,7 +1096,7 @@ def render_toc(ordered, figures, blocks, eq_numbers=None):
             f'<a href="#source-{block_id}" data-toc-page="{page}">p.{page}</a>' for page, block_id in sorted(pages.items())
         )
         parts.append(f'<p class="toc-group">{ui("页码", "Pages")}</p><div class="toc-pages">{chips}</div>')
-    return "".join(parts) or empty("没有可列出的章节。", "No sections to list.")
+    return "".join(parts) or empty("这篇没有分节标题。", "This paper has no section headings.")
 
 
 # ---------------------------------------------------------------- assembly
@@ -971,11 +1141,14 @@ def render_reader(source_map, guide, source_root=None, shelf_url="", badge="PAPE
         "glossary": glossary.data(),
         "reviews": review_data(guide),
         "hasMath": has_math,
+        "writing": writing_data(guide, blocks),
+        "related": related_data(guide, blocks),
+        "labels": {"roles": STEP_ROLES, "relations": RELATIONS},
     }
     data_json = json.dumps(reader_data, ensure_ascii=False).replace("<", "\\u003c")
     shelf = ""
     if shelf_url:
-        shelf = f'<a class="chip-button reader-shelf-link" href="{escape(shelf_url)}">← {ui("返回书架", "Library")}</a>'
+        shelf = f'<a class="chip-button reader-shelf-link" href="{escape(shelf_url)}" title="回到书架"><svg class="i" viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3.5 5.5 8l4.5 4.5"/></svg><span class="label-text">{ui("书架", "Library")}</span></a>'
     topbar_title = ui(title_zh or title, title or title_zh)
 
     content = {
@@ -993,6 +1166,7 @@ def render_reader(source_map, guide, source_root=None, shelf_url="", badge="PAPE
         "READER_DATA": data_json,
         "READER_SCRIPT": SCRIPT.read_text(encoding="utf-8").replace("</script", "<\\/script"),
         "AGENT_SCRIPT": AGENT_SCRIPT.read_text(encoding="utf-8").replace("</script", "<\\/script"),
+        "STUDY_SCRIPT": STUDY_SCRIPT.read_text(encoding="utf-8").replace("</script", "<\\/script"),
     }
     template = TEMPLATE.read_text(encoding="utf-8")
     return PLACEHOLDER.sub(lambda match: content[match[1]], template)
@@ -1009,7 +1183,7 @@ def main():
 
     if args.output.suffix.lower() != ".html":
         parser.error("--output needs an .html file")
-    if args.output.resolve() in {args.source_map.resolve(), args.guide.resolve(), TEMPLATE, SCRIPT, AGENT_SCRIPT}:
+    if args.output.resolve() in {args.source_map.resolve(), args.guide.resolve(), TEMPLATE, SCRIPT, AGENT_SCRIPT, STUDY_SCRIPT}:
         parser.error("--output must be a separate file")
     try:
         html = render_reader(

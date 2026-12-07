@@ -21,16 +21,16 @@
   const tr = (zh, en) => language() === 'en' ? en : zh;
   const limit = (text, size) => Array.from(text.trim()).slice(0, size).join('');
   const errors = {
-    input: ['问题或引用格式有误。', 'Check the question and its excerpt.'],
-    origin: ['连接已失效，刷新本地阅读器后重试。', 'Reload the local reader and try again.'],
-    busy: ['Codex 正在回答另一条问题，请稍后再试。', 'Codex is answering another question. Try again shortly.'],
-    agent_start: ['本地 Codex 无法启动，请检查 Codex CLI。', 'Codex could not start. Check the local Codex CLI.'],
-    agent_config: ['Codex 无法在独立的阅读会话中启动。', 'Codex could not start an isolated reading session.'],
+    input: ['问题或附上的原文太长、格式不对，改短一点再发。', 'Check the question and its excerpt.'],
+    origin: ['连接断了，刷新页面再试。', 'Reload the local reader and try again.'],
+    busy: ['Codex 还在回答上一个问题，等它答完再发。', 'Codex is answering another question. Try again shortly.'],
+    agent_start: ['本机的 Codex 没能启动，检查一下 Codex CLI 有没有装好。', 'Codex could not start. Check the local Codex CLI.'],
+    agent_config: ['Codex 没能开一个单独的阅读会话，重启 serve_reader.py 再试。', 'Codex could not start an isolated reading session.'],
     login: ['请先在终端运行 codex login。', 'Run codex login in a terminal, then try again.'],
-    limit: ['Codex 暂时达到使用限额。', 'Codex has temporarily reached its usage limit.'],
-    timeout: ['Codex 回复超时，可以重新发送。', 'The request timed out. You can send it again.'],
-    network: ['本地 Agent 连接中断。确认服务仍在运行后重试。', 'The local connection was interrupted. Check the server and try again.'],
-    other: ['Codex 没能完成这次回复，可以重新发送。', 'Codex could not finish this reply. You can send it again.'],
+    limit: ['Codex 今天的额度用完了，晚点再试。', 'Codex has temporarily reached its usage limit.'],
+    timeout: ['等太久没回复，可以再发一次。', 'The request timed out. You can send it again.'],
+    network: ['和本地服务的连接断了。看看终端里的 serve_reader.py 还在不在运行。', 'The local connection was interrupted. Check the server and try again.'],
+    other: ['这次没答完，可以再发一次。', 'Codex could not finish this reply. You can send it again.'],
   };
 
   function state(message, failed = false) {
@@ -125,6 +125,15 @@
     input.focus({ preventScroll: true });
   });
 
+  document.addEventListener('reader:prefill-question', event => {
+    const text = typeof event.detail?.question === 'string' ? event.detail.question : '';
+    if (!text) return;
+    input.value = limit(text, 1800);
+    refreshSend();
+    input.focus({ preventScroll: true });
+    input.setSelectionRange(input.value.length, input.value.length);
+  });
+
   byId('agent-detach').addEventListener('click', () => {
     attachment = null;
     quote.hidden = true;
@@ -146,7 +155,7 @@
     message('reader', question, excerpt);
     const reply = message('agent', '');
     let answer = '';
-    state(tr('正在等 Codex 回复…', 'Waiting for Codex…'));
+    state(tr('Codex 正在想…', 'Waiting for Codex…'));
     log.scrollTop = log.scrollHeight;
     try {
       const response = await fetch('/api/ask', {
@@ -162,7 +171,7 @@
       });
       linkCitations(reply, answer);
       turns.push({ question, answer: limit(answer, 2500) });
-      state(tr('已回答，可以继续追问。', 'Reply complete. You can ask a follow-up.'));
+      state(tr('答完了，可以接着问。', 'Reply complete. You can ask a follow-up.'));
     } catch (error) {
       if (controller.signal.aborted) {
         state(tr('已停止。', 'Stopped.'));

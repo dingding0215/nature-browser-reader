@@ -35,3 +35,31 @@
 - **公式**　`source_map.equations[]` 若写了 `placed_after`（某个块 ID）且该公式没有对应的 `equation` 块，渲染器会把它插到该块后。`type: "equation"` 的块用同 ID 的 `latex`、`equation_number`。联网时用 KaTeX 渲染，离线显示 LaTeX 源码；`confidence: "low"` 会标"低置信转写"。
 - **论文信息**　`paper.affiliations`、`paper.funding` 可填字符串、字符串数组或 `{zh,en}`，显示在作者行下方。`authors` 用于生成 GB/T 7714、APA、BibTeX 引用，姓名按"名 姓"或"姓, 名"书写。
 - **精读**　`close_read` 的键也可以是公式 ID（如 `E001`）。
+
+## 写作拆解和相关文献
+
+写法见[写作拆解与相似工作](writing-analysis.md)。两个字段都可省略，省略时对应面板只保留收藏和联网检索。
+
+```json
+{
+  "writing": {
+    "storyline": {"pattern": {"zh":"场景 → 缺口 → 做法 → 证据","en":"Scene → gap → method → evidence"},
+      "steps": [{"role":"background","body":{"zh":"…","en":"…"},"sources":["S002"]}]},
+    "funnel": {"section":"S001","note":{"zh":"…","en":"…"},
+      "levels": [{"label":{"zh":"大背景","en":"Broad context"},"body":{"zh":"…","en":"…"},"template":{"zh":"在[场景]中，[对象]依靠[手段]……","en":"In [setting], [object] relies on [tool]…"},"sources":["S002"]}]},
+    "contributions": [{"gap":{"zh":"…","en":"…"},"contribution":{"zh":"…","en":"…"},"evidence":{"zh":"表 1","en":"Table 1"},"sources":["S003"]}],
+    "sections": [{"id":"S005","purpose":{"zh":"…","en":"…"},
+      "moves":[{"label":{"zh":"…","en":"…"},"body":{"zh":"…","en":"…"},"template":{"zh":"…","en":"…"},"sources":["S006"]}],
+      "transition":{"zh":"…","en":"…"},"reuse":{"zh":"…","en":"…"}}]
+  },
+  "related": {
+    "query": "english keywords", "source": "OpenAlex", "as_of": "2026-12-07", "note": {"zh":"…","en":"…"},
+    "items": [{"title":"…","authors":["…"],"year":2020,"venue":"…","doi":"10.xxxx/…","relation":"same_problem",
+      "similar":{"zh":"…","en":"…"},"different":{"zh":"…","en":"…"},"borrow":{"zh":"…","en":"…"},"sources":["S006"]}]
+  }
+}
+```
+
+- `storyline.steps[].role` 取 `background`、`context`、`prior`、`gap`、`question`、`approach`、`evidence`、`claim`、`limit` 或 `other`；不写 `label` 时用角色名。
+- `funnel.section` 和 `sections[].id` 必须是 `heading` 块。`template` 可省略；有句式时网页显示“复制”和“仿写”。
+- `related.items[].relation` 取 `same_problem`、`same_method`、`baseline`、`follow_up`、`survey`、`contrast` 或 `other`。`url` 省略时由 DOI 生成；`sources` 可省略。

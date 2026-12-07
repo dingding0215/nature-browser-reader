@@ -263,7 +263,7 @@ def reader_page(reader, token):
     allowed_scripts = " ".join(script_hashes) or "'none'"
     policy = (
         f"default-src 'none'; script-src {allowed_scripts}; "
-        "style-src 'unsafe-inline'; img-src data: blob:; connect-src 'self'; "
+        "style-src 'unsafe-inline'; img-src data: blob:; connect-src 'self' https://api.openalex.org; "
         "base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
     )
     return html.replace(SESSION_META, SESSION_META.replace('content=""', f'content="{token}"'), 1).encode("utf-8"), policy

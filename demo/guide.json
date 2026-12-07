@@ -30,8 +30,8 @@
   "cards": [
     {
       "title": {
-        "zh": "核心故事",
-        "en": "The story in one sentence"
+        "zh": "一句话讲完",
+        "en": "In one sentence"
       },
       "body": {
         "zh": "水下机器人巡检时可能突然收不到能用的海底回声。它先靠自身的运动传感器估算速度，等新的测速读数通过检查，再拿它来修正估计。",
@@ -48,8 +48,8 @@
     },
     {
       "title": {
-        "zh": "研究问题",
-        "en": "Research question"
+        "zh": "它想解决什么",
+        "en": "What problem it tackles"
       },
       "body": {
         "zh": "机器人越过海底的岩坎时，测速读数可能突然中断。如果这时还在转弯或减速，上一笔读数就容易和现在的速度对不上。怎样让导航继续工作，同时让操作员看出哪些速度有新读数支持？",
@@ -66,8 +66,8 @@
     },
     {
       "title": {
-        "zh": "解决方法",
-        "en": "Method"
+        "zh": "怎么做的",
+        "en": "How it works"
       },
       "body": {
         "zh": "能测到速度时，系统用测量值修正估计。测速中断后，它靠自身传感器记录的运动变化继续算，这叫惯性推算。读数回来时，先检查仪器状态，再看新读数与预期差得是否合理。两项都通过才用这笔读数。",
@@ -84,8 +84,8 @@
     },
     {
       "title": {
-        "zh": "结果与证据",
-        "en": "Results and evidence"
+        "zh": "结果怎样",
+        "en": "What it shows"
       },
       "body": {
         "zh": "表 1 用假想数据演示怎么记等待时间。测速仪恢复后，第一种情境立刻有读数通过（0 秒），第二种等了 3 秒，第三种到记录结束都没等到，时长未知。实际巡检的精度还需要用独立参考数据验证。",
@@ -447,5 +447,555 @@
       ],
       "severity": "check"
     }
-  ]
+  ],
+  "writing": {
+    "storyline": {
+      "pattern": {
+        "zh": "先摆一个具体场景，再说老办法会在哪儿出错，然后给出自己的办法，最后老实交代：还没用真数据验证。",
+        "en": "Start with a concrete scene, show where the usual approach goes wrong, give the fix, then admit it hasn’t been tested on real data."
+      },
+      "steps": [
+        {
+          "role": "background",
+          "body": {
+            "zh": "先让读者知道在说谁、靠什么：机器人用测速仪听海底回声来测速度，听不到时还能靠自己的运动传感器硬算。",
+            "en": "Who and with what: the robot measures speed from seabed echoes, and can still estimate on its own when the echoes stop."
+          },
+          "sources": [
+            "S002"
+          ]
+        },
+        {
+          "role": "gap",
+          "body": {
+            "zh": "然后抛出麻烦：机器人越过岩坎那一下，回声没了。这时要是还拿上一次的读数顶着用，就等于假装数据还在。",
+            "en": "Then the trouble: crossing a ledge, the echoes vanish. Reusing the last reading would pretend the data is still there."
+          },
+          "sources": [
+            "S003"
+          ]
+        },
+        {
+          "role": "approach",
+          "body": {
+            "zh": "接着给办法：照样继续算，但每个数都标上“这是量出来的”还是“这是推出来的”。",
+            "en": "The fix: keep estimating, but tag every number as measured or estimated."
+          },
+          "sources": [
+            "S004"
+          ]
+        },
+        {
+          "role": "approach",
+          "body": {
+            "zh": "再讲回声回来以后怎么办：先看仪器是不是真的恢复了，再看读数和预想的差得离不离谱，两关都过才用。",
+            "en": "When the echoes come back: check the instrument really recovered, then check the reading isn’t wildly off. Use it only if both pass."
+          },
+          "sources": [
+            "S006",
+            "S007"
+          ]
+        },
+        {
+          "role": "evidence",
+          "body": {
+            "zh": "用表 1 的三个假想例子说明：仪器恢复和读数被用上，往往不是同一时刻，所以要分开记。",
+            "en": "Table 1’s three made-up cases show that “instrument back” and “reading used” often happen at different times, so log both."
+          },
+          "sources": [
+            "S008",
+            "S013"
+          ]
+        },
+        {
+          "role": "limit",
+          "body": {
+            "zh": "最后主动说明：现在只讲了思路，没有真实数据，所以不谈精度高多少。",
+            "en": "Finally it says plainly: this is the idea only, no real data yet, so no accuracy claims."
+          },
+          "sources": [
+            "S012"
+          ]
+        }
+      ]
+    },
+    "funnel": {
+      "section": "S001",
+      "note": {
+        "zh": "第一节就像倒漏斗：从“水下机器人要测速度”这件大事说起，每段只多加一个条件，四步就落到“每个数要标清来历”。",
+        "en": "The first section works like a funnel: it starts from the big topic and adds one condition per step until it lands on “label where each number comes from”."
+      },
+      "levels": [
+        {
+          "label": {
+            "zh": "最大的一圈：水下巡检得一直知道速度",
+            "en": "Widest: a survey needs speed all the time"
+          },
+          "body": {
+            "zh": "一句话交代主角（机器人）和平时的办法（测速仪）。读者马上知道在说什么。",
+            "en": "One sentence names the subject and its usual tool, so readers know where they are."
+          },
+          "template": {
+            "zh": "在[应用场景]中，[对象]通常依靠[常规手段]获得[关键量]。",
+            "en": "In [application], [object] usually obtains [quantity] from [standard tool]."
+          },
+          "sources": [
+            "S002"
+          ]
+        },
+        {
+          "label": {
+            "zh": "缩一圈：平时的办法会时不时失灵",
+            "en": "Narrower: the usual tool sometimes fails"
+          },
+          "body": {
+            "zh": "点出测速仪会“听不到”，这时只能靠机器人自己硬算。后面所有讨论都建立在这个前提上。",
+            "en": "Point out that the tool can go deaf, leaving only the robot’s own estimate. Everything later builds on this."
+          },
+          "template": {
+            "zh": "但当[失效条件]时，[常规手段]无法提供[关键量]，系统只能依靠[替代手段]。",
+            "en": "When [failure condition], [tool] cannot provide [quantity], leaving only [fallback]."
+          },
+          "sources": [
+            "S002"
+          ]
+        },
+        {
+          "label": {
+            "zh": "再缩：一个具体会出错的瞬间",
+            "en": "Narrower still: one moment where it goes wrong"
+          },
+          "body": {
+            "zh": "不抽象地说“数据会缺失”，而是讲越过岩坎这一下，沿用旧读数就会骗人，转弯或减速时更明显。",
+            "en": "Instead of saying “data may be missing”, show the ledge moment where reusing old readings misleads you."
+          },
+          "template": {
+            "zh": "例如[具体事件]时，若[常见做法]，就会[具体后果]，在[加剧条件]下尤其明显。",
+            "en": "For example, during [event], [common practice] leads to [consequence], especially when [aggravating condition]."
+          },
+          "sources": [
+            "S003"
+          ]
+        },
+        {
+          "label": {
+            "zh": "落到这篇要做的事",
+            "en": "Down to this paper’s job"
+          },
+          "body": {
+            "zh": "问题变成“怎么让人分清哪些数是量的、哪些是推的”，并直接给出贴标签的办法。",
+            "en": "The question becomes how to tell measured numbers from estimated ones, answered by the labels."
+          },
+          "template": {
+            "zh": "因此本文让[输出]在[条件]下仍可用，同时标明[区分信息]，使[使用者]能判断[判断对象]。",
+            "en": "This work keeps [output] usable under [condition] while marking [distinguishing information], so that [user] can judge [what]."
+          },
+          "sources": [
+            "S004"
+          ]
+        }
+      ]
+    },
+    "contributions": [
+      {
+        "gap": {
+          "zh": "拿上一次的读数顶着用，旧数据会冒充成新数据",
+          "en": "Reusing the last reading makes old data look new"
+        },
+        "contribution": {
+          "zh": "每个输出都标明：量出来的，还是推出来的",
+          "en": "Every output says whether it was measured or estimated"
+        },
+        "evidence": {
+          "zh": "只讲了设计，没有实测",
+          "en": "Design only, no real data"
+        },
+        "sources": [
+          "S003",
+          "S004"
+        ]
+      },
+      {
+        "gap": {
+          "zh": "回声刚回来时，第一个读数可能和预想差很多",
+          "en": "The first reading after a gap can be far off"
+        },
+        "contribution": {
+          "zh": "先查仪器、再查偏差，两关都过才用",
+          "en": "Check the instrument, then the gap; use it only if both pass"
+        },
+        "evidence": {
+          "zh": "式 (1) 给了检查的写法，但没给阈值",
+          "en": "Eq. (1) shows the check; no threshold given"
+        },
+        "sources": [
+          "S007"
+        ]
+      },
+      {
+        "gap": {
+          "zh": "“仪器好了”和“读数被用上了”容易被当成一回事",
+          "en": "“Instrument back” and “reading used” get mixed up"
+        },
+        "contribution": {
+          "zh": "两个时间分开记",
+          "en": "Log the two times separately"
+        },
+        "evidence": {
+          "zh": "表 1 的三个假想例子",
+          "en": "Table 1, three made-up cases"
+        },
+        "sources": [
+          "S008",
+          "S013"
+        ]
+      }
+    ],
+    "sections": [
+      {
+        "id": "S001",
+        "purpose": {
+          "zh": "这一节负责把读者从“水下导航”这个大话题，一步步带到“每个数要标清来历”这个具体问题。",
+          "en": "Takes the reader from the broad topic down to the specific need to label each number."
+        },
+        "moves": [
+          {
+            "label": {
+              "zh": "先说主角和它的老办法",
+              "en": "Name the subject and its usual tool"
+            },
+            "body": {
+              "zh": "一句话交代：谁、靠什么测、测不了时怎么办。",
+              "en": "One sentence: who, how it measures, what it does when it can’t."
+            },
+            "template": {
+              "zh": "[对象]依靠[手段]获得[量]；当[条件]时，可改用[退路]继续工作。",
+              "en": "[Object] relies on [tool] for [quantity]; when [condition], it can continue with [fallback]."
+            },
+            "sources": [
+              "S002"
+            ]
+          },
+          {
+            "label": {
+              "zh": "用一个画面引出麻烦",
+              "en": "Raise the trouble with a picture"
+            },
+            "body": {
+              "zh": "别直接说“存在缺失”，给读者一个能想象的瞬间，再说老办法在这一刻会出什么错。",
+              "en": "Don’t just say data goes missing; give a moment readers can picture, then show what the usual approach gets wrong."
+            },
+            "template": {
+              "zh": "设想[具体事件]。此时[现象]，若[常见做法]，就会[后果]。",
+              "en": "Imagine [event]. At that point [phenomenon]; if [common practice], then [consequence]."
+            },
+            "sources": [
+              "S003"
+            ]
+          },
+          {
+            "label": {
+              "zh": "说自己怎么办、对读者有什么好处",
+              "en": "Say the fix and why it helps"
+            },
+            "body": {
+              "zh": "先说做什么（继续算，同时贴标签），再说用的人因此能干什么（事后看出每段轨迹靠的是什么）。",
+              "en": "First what is done, then what the user gains from it."
+            },
+            "template": {
+              "zh": "[系统]在[条件]下仍输出[量]，并为每个值标明[来源]，使[使用者]能够[收益]。",
+              "en": "[System] still outputs [quantity] under [condition] and marks each value with [source], so [user] can [benefit]."
+            },
+            "sources": [
+              "S004"
+            ]
+          }
+        ],
+        "transition": {
+          "zh": "结尾那句“事后能看出每段轨迹靠的是什么”，顺手把读者带到下一节：具体怎么算、怎么恢复。",
+          "en": "The closing line about knowing what each stretch relied on leads straight into how the estimate is computed and recovered."
+        },
+        "reuse": {
+          "zh": "引言只有三段也能写出漏斗感：每段只多加一个条件，最后一段同时说“做了什么”和“有什么用”。",
+          "en": "Even a three-paragraph introduction can funnel: one new condition per paragraph, and end with both what you did and why it matters."
+        }
+      },
+      {
+        "id": "S005",
+        "purpose": {
+          "zh": "这一节按时间顺序讲规则：平时怎么算，断了怎么办，回来了怎么接。",
+          "en": "Explains the rules in time order: normal, outage, recovery."
+        },
+        "moves": [
+          {
+            "label": {
+              "zh": "先讲平时",
+              "en": "Start with the normal case"
+            },
+            "body": {
+              "zh": "先把有数据时的做法讲清楚，后面的“断了”“回来了”都拿它当参照。",
+              "en": "Explain the normal case first; the outage and recovery are described against it."
+            },
+            "template": {
+              "zh": "当[条件成立]时，[方法]比较[测量]与[预测]，并据此更新[状态]。",
+              "en": "When [condition holds], [method] compares [measurement] with [prediction] and updates [state]."
+            },
+            "sources": [
+              "S006"
+            ]
+          },
+          {
+            "label": {
+              "zh": "再讲断了的代价",
+              "en": "Then the cost of an outage"
+            },
+            "body": {
+              "zh": "顺带说一句：断的时间越长，误差攒得越多。这就是后面恢复时要小心的理由。",
+              "en": "Note that errors pile up the longer it lasts. That’s why recovery needs care."
+            },
+            "template": {
+              "zh": "若[测量缺失]，则跳过[步骤]，仅依靠[替代]，此时[误差]会逐渐累积。",
+              "en": "If [measurement is missing], [step] is skipped and only [fallback] is used, so [error] accumulates."
+            },
+            "sources": [
+              "S006"
+            ]
+          },
+          {
+            "label": {
+              "zh": "回来时过两道关",
+              "en": "Two checks on recovery"
+            },
+            "body": {
+              "zh": "把“能不能用”拆成两个能检查的条件，并老实说阈值还没定。",
+              "en": "Split “can we use it?” into two checkable conditions, and admit the thresholds aren’t set."
+            },
+            "template": {
+              "zh": "[事件]后，先检查[条件一]，再结合[不确定性]判断[条件二]；两者都满足才[动作]。",
+              "en": "After [event], check [condition 1], then judge [condition 2] against [uncertainty]; only when both hold is [action] taken."
+            },
+            "sources": [
+              "S007"
+            ]
+          },
+          {
+            "label": {
+              "zh": "记什么、为什么记",
+              "en": "What to log and why"
+            },
+            "body": {
+              "zh": "用两个时间点把“仪器好了”和“数据用上了”分开，并说明这能解释什么现象。",
+              "en": "Two timestamps separate “instrument back” from “data used”, and the text says what that explains."
+            },
+            "template": {
+              "zh": "记录[时刻一]与[时刻二]，可以区分[情况甲]和[情况乙]，并解释[现象]。",
+              "en": "Logging [time 1] and [time 2] separates [case A] from [case B] and explains [phenomenon]."
+            },
+            "sources": [
+              "S008"
+            ]
+          }
+        ],
+        "transition": {
+          "zh": "两个时间点定义好了，下一节自然转到：拿什么数据来检验这些规则。",
+          "en": "With the two times defined, the next section turns to what data would test the rules."
+        },
+        "reuse": {
+          "zh": "方法按时间顺序写最好跟；每条规则后面紧跟一句“这是为了防什么”。",
+          "en": "Writing the method in time order is easy to follow; follow each rule with what it guards against."
+        }
+      },
+      {
+        "id": "S009",
+        "purpose": {
+          "zh": "这一节说清楚要验证得准备什么数据、看哪两个数，并提前划好“现在能说到哪一步”。",
+          "en": "Says what data a test needs, which two numbers to look at, and how far the current claims go."
+        },
+        "moves": [
+          {
+            "label": {
+              "zh": "要准备哪些数据",
+              "en": "What data you need"
+            },
+            "body": {
+              "zh": "列出要对齐的三样记录，并提醒先排除记录本身出错。",
+              "en": "List the three records to line up, and rule out logging errors first."
+            },
+            "template": {
+              "zh": "验证需要[数据一]、[数据二]和独立的[参考]；在解释[异常]之前，先确认[前提]。",
+              "en": "Validation needs [data 1], [data 2] and an independent [reference]; before interpreting [anomaly], confirm [precondition]."
+            },
+            "sources": [
+              "S010"
+            ]
+          },
+          {
+            "label": {
+              "zh": "两个数各回答一个问题",
+              "en": "Two numbers, two questions"
+            },
+            "body": {
+              "zh": "讲明每个指标对应哪个问题，免得读者把“漂了多少”和“多久恢复”混在一起。",
+              "en": "Tie each measure to one question so drift and recovery time don’t get mixed up."
+            },
+            "template": {
+              "zh": "[指标一]反映[问题一]，[指标二]反映[问题二]，两者需要分开报告。",
+              "en": "[Measure 1] reflects [question 1] and [measure 2] reflects [question 2]; report them separately."
+            },
+            "sources": [
+              "S011"
+            ]
+          },
+          {
+            "label": {
+              "zh": "先把话说在前面",
+              "en": "Set the limits up front"
+            },
+            "body": {
+              "zh": "在给任何结果之前就说清：没有实测，就不谈精度或改进。",
+              "en": "Before any result, say that without real data there’s no accuracy claim."
+            },
+            "template": {
+              "zh": "本文仅说明[范围内的内容]；报告[更强结论]之前，还需要[缺少的证据]。",
+              "en": "This work only covers [scope]; reporting [stronger claim] would require [missing evidence]."
+            },
+            "sources": [
+              "S012"
+            ]
+          }
+        ],
+        "reuse": {
+          "zh": "把局限写进验证计划里，而不是塞到文章最后，读者更容易接受。",
+          "en": "Putting limits inside the validation plan, not at the very end, makes them easier to accept."
+        }
+      }
+    ]
+  },
+  "related": {
+    "query": "DVL outage inertial navigation underwater vehicle",
+    "source": "OpenAlex",
+    "as_of": "2026-12-07",
+    "note": {
+      "zh": "示例论文是编的，下面四篇是真实存在的论文。比较只看了它们在 OpenAlex 上的标题和摘要。",
+      "en": "The sample paper is made up; these four are real. Comparisons use only their titles and abstracts on OpenAlex."
+    },
+    "items": [
+      {
+        "title": "Implementation of Translational Motion Dynamics for INS Data Fusion in DVL Outage in Underwater Navigation",
+        "authors": [
+          "Ali Karmozdi",
+          "Mojtaba Hashemi",
+          "Hassan Salarieh",
+          "Aria Alasty"
+        ],
+        "year": 2020,
+        "venue": "IEEE Sensors Journal",
+        "doi": "10.1109/jsen.2020.3042902",
+        "relation": "same_problem",
+        "similar": {
+          "zh": "都在解决测速仪断掉时速度没了的问题，也都用卡尔曼滤波把各路数据合在一起。",
+          "en": "Both deal with losing DVL speed during outages and combine the data with a Kalman filter."
+        },
+        "different": {
+          "zh": "它更进一步：用机器人的运动方程“算出”一个假的测速读数顶上，还拿真机器人 SUT-III 跑了实地数据。示例只是继续推算加标签，没有真数据。",
+          "en": "It goes further: it computes a stand-in DVL reading from the robot’s motion equations and tests on real SUT-III data. The sample only estimates and labels."
+        },
+        "borrow": {
+          "zh": "写验证部分时可以学它的对比方式：同一段真实数据，一边用测速仪，一边用替代办法，看导航差多少。",
+          "en": "For a validation section, borrow its setup: same real data, with and without the DVL, compare the navigation."
+        },
+        "sources": [
+          "S006",
+          "S010"
+        ]
+      },
+      {
+        "title": "A Hybrid IMM Based INS/DVL Integration Solution for Underwater Vehicles",
+        "authors": [
+          "Yiqing Yao",
+          "Xiaosu Xu",
+          "Yao Li",
+          "Tao Zhang"
+        ],
+        "year": 2019,
+        "venue": "IEEE Transactions on Vehicular Technology",
+        "doi": "10.1109/tvt.2019.2910397",
+        "relation": "same_method",
+        "similar": {
+          "zh": "都在想同一件事：测速仪读数不靠谱的时候，到底该不该用它；也都希望断了之后导航还能接着走。",
+          "en": "Both ask when an unreliable DVL reading should be used, and want navigation to carry on through outages."
+        },
+        "different": {
+          "zh": "它让好几个模型轮流上场，自动挑最合适的来对付坏数据，还同时用了对地和对水两种速度。示例只用两道检查决定用不用。",
+          "en": "It switches between several models to handle bad data and uses both bottom and water velocity. The sample uses two checks."
+        },
+        "borrow": {
+          "zh": "它的评估分三步：仿真、下水实测、和老方法对比。示例最缺的正是这一套，可以照着补。",
+          "en": "Its evaluation has three parts: simulation, field test, comparison with the standard method. That’s exactly what the sample lacks."
+        },
+        "sources": [
+          "S007",
+          "S011"
+        ]
+      },
+      {
+        "title": "A Novel SINS/DVL Tightly Integrated Navigation Method for Complex Environment",
+        "authors": [
+          "Di Wang",
+          "Xiaosu Xu",
+          "Yiqing Yao",
+          "Tao Zhang",
+          "Yongyun Zhu"
+        ],
+        "year": 2019,
+        "venue": "IEEE Transactions on Instrumentation and Measurement",
+        "doi": "10.1109/tim.2019.2955187",
+        "relation": "contrast",
+        "similar": {
+          "zh": "出发点一样：部分波束坏了或者测速仪断了，常用的“松组合”就不靠谱了。",
+          "en": "Same starting point: when some beams fail, loose coupling becomes unreliable."
+        },
+        "different": {
+          "zh": "它换了条路，改用“紧组合”，直接用每一路波束的原始测量，再加一个压力传感器，摘要说位置精度比松组合好 32.5%。示例把测速仪看成“有”或“没有”两种状态。",
+          "en": "It takes another route: tight coupling with each beam’s raw measurement plus a pressure sensor, reporting 32.5% better position accuracy. The sample treats the DVL as simply on or off."
+        },
+        "borrow": {
+          "zh": "引言里可以学它先把“松组合”和“紧组合”的区别讲清楚，再说自己选哪种、为什么。",
+          "en": "In the introduction, explain the loose/tight difference first, then say which you chose and why."
+        },
+        "sources": [
+          "S002",
+          "S007"
+        ]
+      },
+      {
+        "title": "Transformer-Based Robust Underwater Inertial Navigation in Prolonged Doppler Velocity Log Outages",
+        "authors": [
+          "Zeev Yampolsky",
+          "Nadav Cohen",
+          "Itzik Klein"
+        ],
+        "year": 2025,
+        "venue": "OCEANS 2025 - Great Lakes",
+        "doi": "10.23919/oceans59106.2025.11245065",
+        "relation": "follow_up",
+        "similar": {
+          "zh": "都在处理回声收不到、只能靠惯性硬算、误差越攒越大的情况。",
+          "en": "Both handle the case where echoes are lost and inertial-only navigation drifts."
+        },
+        "different": {
+          "zh": "它用深度学习模型，根据惯性数据和之前的测速读数来“猜”断掉那段时间的速度。摘要说和纯惯性相比，速度误差最多降了 63%，最后的位置误差最多降了 95%。",
+          "en": "It uses a deep-learning model to predict speed during the gap from inertial and earlier DVL data, reporting up to 63% lower speed error and up to 95% lower final position error than inertial-only."
+        },
+        "borrow": {
+          "zh": "写结果时可以学它：速度误差和终点位置误差一起报，而且写明是跟谁比。",
+          "en": "For results, report both speed error and final position error, and say what you compare against."
+        },
+        "sources": [
+          "S011",
+          "S012"
+        ]
+      }
+    ]
+  }
 }

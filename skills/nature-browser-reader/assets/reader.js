@@ -44,7 +44,7 @@
   const guide = $('#guide');
   const topbar = $('.topbar');
   const settings = Object.assign({
-    language: 'bi', theme: 'ivory', fontSize: 16, layout: 'stack', terms: true, ids: true,
+    language: 'bi', theme: 'ivory', fontSize: 17, layout: 'stack', terms: true, ids: true,
     split: 57, focus: false, follow: true,
   }, store.get(`${PREFIX}:settings`, {}));
   let language = 'bi';
@@ -128,12 +128,15 @@
         if (focus) tab.focus({ preventScroll: true });
       }
     }
+    if (!isSplit()) root.classList.add('sheet-open');
     if (target === 'close' && settings.follow) showClose(spyBlock, false);
   }
+  const closeSheet = () => root.classList.remove('sheet-open');
+  $$('[data-close-sheet]').forEach(button => button.addEventListener('click', closeSheet));
   tabs.forEach((tab, index) => {
     tab.addEventListener('click', () => selectTab(tab.dataset.panel));
     tab.addEventListener('keydown', event => {
-      const step = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
+      const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -1, ArrowDown: 1 }[event.key];
       const edge = event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1 : null;
       if (step === undefined && edge === null) return;
       event.preventDefault();
@@ -198,6 +201,7 @@
     if (!id && !target) return;
     event.preventDefault();
     closeToc();
+    if (!isSplit()) closeSheet();
     if (id) goTo(id);
     else target.scrollIntoView({ block: 'start' });
   });
@@ -214,7 +218,7 @@
     const translation = $('.translation', section);
     if (language !== 'zh' && original) parts.push(original.textContent.trim());
     if (language !== 'en' && translation) parts.push(translation.textContent.trim());
-    copyText(`${parts.join('\n\n')}\n\n—— ${citeShort(id)}`, L('已复制本段及出处', 'Passage copied with its source'));
+    copyText(`${parts.join('\n\n')}\n\n—— ${citeShort(id)}`, L('这段已复制，末尾带着出处', 'Passage copied, with its source'));
   }
 
   function citeShort(id) {
@@ -255,7 +259,6 @@
     selectTab('close');
     showClose(id);
     markSelected(id);
-    if (!isSplit()) guide.scrollIntoView({ block: 'start' });
   }
 
   function closeNavigate(index) {
@@ -322,8 +325,7 @@
     const page = blocks.get(id).page;
     for (const chip of tocPages) chip.classList.toggle('active', Number(chip.dataset.tocPage) === page);
     const pages = tocPages.length;
-    tocStat.textContent = L(`已读 ${Math.round(fraction * 100)}%`, `${Math.round(fraction * 100)}% read`)
-      + (page && pages ? ` · ${L(`第 ${page} 页`, `p. ${page}`)}` : '');
+    tocStat.textContent = L(`读到第 ${page || '?'} 页，${Math.round(fraction * 100)}%`, `p. ${page || '?'}, ${Math.round(fraction * 100)}% read`);
     if (settings.follow && activeTab === 'close') showClose(id, false);
     clearTimeout(positionTimer);
     positionTimer = setTimeout(() => store.set(paperKey('position'), id), 500);
@@ -354,6 +356,7 @@
       for (const button of languageButtons) button.setAttribute('aria-pressed', String(button.dataset.setLanguage === value));
       fillCloseOptions();
       notes.refreshLanguage();
+      document.dispatchEvent(new CustomEvent('reader:language', { detail: value }));
       search.refresh();
       updateSpy();
     };
@@ -365,6 +368,7 @@
   function setFont(size) {
     settings.fontSize = Math.min(24, Math.max(13, size));
     keepAnchor(() => root.style.setProperty('--reading-size', `${settings.fontSize}px`));
+    $('#font-size-value').textContent = String(settings.fontSize);
     saveSettings();
   }
   $$('[data-font-step]').forEach(button => button.addEventListener('click', () => setFont(settings.fontSize + Number(button.dataset.fontStep))));
@@ -498,7 +502,7 @@
     const button = event.target.closest('[data-cite]');
     if (!button) return;
     closeMenus();
-    copyText(citation(button.dataset.cite), L(`已复制 ${button.textContent} 引用`, `${button.textContent} citation copied`));
+    copyText(citation(button.dataset.cite), L(`${button.textContent} 格式的引用已复制`, `${button.textContent} citation copied`));
   });
 
   /* ------------------------------------------------------------ contents drawer */
@@ -754,8 +758,7 @@
     agentPassage = excerpt?.blockId ?? spyBlock;
     if (settings.focus) setFocus(false);
     selectTab('agent');
-    if (isSplit()) guide.scrollTop = 0;
-    else guide.scrollIntoView({ block: 'start' });
+    guide.scrollTop = 0;
     if (excerpt) document.dispatchEvent(new CustomEvent('reader:attach-passage', { detail: excerpt }));
     else $('#agent-question').focus({ preventScroll: true });
   }
@@ -821,9 +824,11 @@
     if (button.dataset.hlColor) {
       highlights.add(picked, button.dataset.hlColor);
     } else if (button.dataset.selAction === 'copy') {
-      copyText(`“${picked.text.trim()}”\n—— ${citeShort(picked.blockId)}`, L('已复制摘录及出处', 'Quote copied with its source'));
+      copyText(`“${picked.text.trim()}”\n—— ${citeShort(picked.blockId)}`, L('已复制，末尾带着出处', 'Quote copied, with its source'));
     } else if (button.dataset.selAction === 'ask') {
       askAbout(picked);
+    } else if (button.dataset.selAction === 'favorite') {
+      document.dispatchEvent(new CustomEvent('reader:favorite-passage', { detail: picked }));
     } else {
       notes.startNote({ sourceId: picked.blockId, quote: picked, kind: button.dataset.selAction });
     }
@@ -846,6 +851,7 @@
     if (button.dataset.markColor) highlights.recolor(item.id, button.dataset.markColor);
     else if (button.dataset.markAction === 'delete') highlights.remove(item.id);
     else if (button.dataset.markAction === 'ask') askAbout(item);
+    else if (button.dataset.markAction === 'favorite') document.dispatchEvent(new CustomEvent('reader:favorite-passage', { detail: item }));
     else notes.startNote({ sourceId: item.blockId, quote: item, existingHighlight: item.id });
     hidePopovers();
   });
@@ -894,7 +900,7 @@
       }
       if (canHighlight && hits.length) CSS.highlights.set('search-hit', new Highlight(...hits.map(hit => hit.range)));
       if (hits.length) move(0, true);
-      else count.textContent = L('无结果', 'No match');
+      else count.textContent = L('没找到', 'No match');
     }
 
     function move(delta, absolute = false) {
@@ -927,6 +933,7 @@
       clear();
     }
     toggle.addEventListener('click', () => (bar.hidden ? open() : close()));
+    $('#search-toggle-mobile')?.addEventListener('click', () => (bar.hidden ? open() : close()));
     input.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(run, 160); });
     input.addEventListener('keydown', event => {
       if (event.key === 'Enter') { event.preventDefault(); if (current === -1) run(); else move(event.shiftKey ? -1 : 1); }
@@ -951,21 +958,21 @@
     let filter = 'all';
     let notice = null;
 
-    const kinds = { note: ['阅读笔记', 'Reading note'], review: ['审稿意见', 'Review comment'] };
+    const kinds = { note: ['笔记', 'Note'], review: ['审稿意见', 'Review comment'] };
     const kind = node('select', { id: 'note-type' });
     const source = node('select', { id: 'note-source' });
     const text = node('textarea', { id: 'note-text', rows: 4, maxLength, placeholder: '' });
     const quoteBox = node('div', { className: 'note-quote', hidden: true });
     const save = node('button', { type: 'submit', className: 'primary-button', id: 'note-save' });
     const cancel = node('button', { type: 'button', className: 'subtle-button', hidden: true }, uiSpan('取消', 'Cancel'));
-    const exportJson = node('button', { type: 'button', className: 'subtle-button' }, uiSpan('备份 JSON', 'Back up (JSON)'));
-    const exportMd = node('button', { type: 'button', className: 'subtle-button', 'data-export-md': '' }, uiSpan('导出 Markdown', 'Export Markdown'));
-    const importTrigger = node('button', { type: 'button', className: 'subtle-button' }, uiSpan('导入备份', 'Import backup'));
+    const exportJson = node('button', { type: 'button', className: 'subtle-button' }, uiSpan('备份到文件', 'Back up to file'));
+    const exportMd = node('button', { type: 'button', className: 'subtle-button', 'data-export-md': '' }, uiSpan('导出成 Markdown', 'Export as Markdown'));
+    const importTrigger = node('button', { type: 'button', className: 'subtle-button' }, uiSpan('从备份恢复', 'Restore from backup'));
     const importFile = node('input', { type: 'file', accept: 'application/json,.json', hidden: true });
     const status = node('p', { className: 'notes-status', role: 'status' });
     const filterBar = node('div', { className: 'note-filter' });
     const listEl = node('ul', { className: 'note-list' });
-    const filters = [['all', '全部', 'All'], ['note', '笔记', 'Notes'], ['review', '审稿', 'Review'], ['highlight', '划线', 'Highlights'], ['here', '当前段落', 'This passage']];
+    const filters = [['all', '全部', 'All'], ['note', '笔记', 'Notes'], ['review', '审稿', 'Review'], ['highlight', '划线', 'Highlights'], ['here', '正在读的这段', 'This passage']];
     for (const [value, zh, en] of filters) {
       const button = node('button', { type: 'button', 'aria-pressed': String(value === filter) }, uiSpan(zh, en));
       button.dataset.filter = value;
@@ -974,13 +981,11 @@
 
     const field = (control, zh, en, className = '') => node('label', { className }, uiSpan(zh, en), control);
     const form = node('form', { className: 'note-form' },
-      node('div', { className: 'note-fields' }, field(kind, '类型', 'Type'), field(source, '关联段落', 'Passage')),
+      node('div', { className: 'note-fields' }, field(kind, '类型', 'Type'), field(source, '记在哪段', 'Passage')),
       quoteBox,
-      field(text, '内容', 'Your note', 'note-body-field'),
+      field(text, '写点什么', 'Your note', 'note-body-field'),
       node('div', { className: 'note-actions' }, save, cancel));
     container.append(
-      node('h2', { className: 'panel-title' }, node('span', {}, uiSpan('我的记录', 'My notes')),
-        node('small', {}, uiSpan('划词可高亮、记笔记、写审稿意见', 'Select text to highlight or annotate'))),
       form, node('div', { className: 'notes-transfer' }, exportMd, exportJson, importTrigger, importFile), status, filterBar, listEl);
 
     function validNotes(value) {
@@ -1006,12 +1011,12 @@
 
     function setNotice(zh, en) { notice = [zh, en]; refreshStatus(); }
     function refreshStatus() {
-      const warning = storageAvailable ? '' : L('浏览器暂时无法保存记录，请在关页前导出备份。', 'Browser storage is unavailable. Export a backup before closing this page.');
+      const warning = storageAvailable ? '' : L('浏览器现在存不了记录。关掉页面前，先点「备份到文件」。', 'This browser can’t save right now. Choose “Back up to file” before closing.');
       status.textContent = [warning, notice && L(...notice)].filter(Boolean).join(' ');
     }
 
     function fillSources(selected) {
-      source.replaceChildren(new Option(L('整篇论文', 'Entire paper'), ''), ...order.map(id => new Option(sourceLabel(id), id)));
+      source.replaceChildren(new Option(L('整篇论文', 'Whole paper'), ''), ...order.map(id => new Option(sourceLabel(id), id)));
       if (selected && !blocks.has(selected)) source.add(new Option(L(`原定位 ${selected}`, `Previous anchor ${selected}`), selected));
       source.value = selected || '';
     }
@@ -1020,12 +1025,12 @@
       kind.value = value || 'note';
     }
     function refreshEditor() {
-      save.replaceChildren(editing ? uiSpan('保存修改', 'Save changes') : uiSpan('添加记录', 'Add note'));
+      save.replaceChildren(editing ? uiSpan('保存修改', 'Save changes') : uiSpan('保存', 'Save'));
       cancel.hidden = !editing && !quote;
-      text.placeholder = L('写下你的理解、疑问或审稿意见……', 'Your reading, question or review comment…');
+      text.placeholder = L('读到这里想到了什么？疑问、理解、审稿意见都可以。', 'What did this make you think? A question, an idea, a review comment…');
       quoteBox.hidden = !quote;
       if (quote) {
-        const remove = node('button', { type: 'button', className: 'mini-button' }, uiSpan('移除摘录', 'Remove quote'));
+        const remove = node('button', { type: 'button', className: 'mini-button' }, uiSpan('不带这句', 'Remove quote'));
         remove.addEventListener('click', () => { quote = null; linkHighlight = null; refreshEditor(); });
         quoteBox.replaceChildren(remove, document.createTextNode(`“${quote.text.trim()}”`));
       }
@@ -1054,7 +1059,7 @@
       listEl.replaceChildren();
       const shown = entries();
       if (!shown.length) {
-        listEl.append(node('li', { className: 'reader-empty' }, total ? uiSpan('这个筛选下没有记录。', 'Nothing under this filter.') : uiSpan('还没有记录。在正文里选中文字即可划线或记笔记。', 'No notes yet. Select text in the paper to highlight or annotate it.')));
+        listEl.append(node('li', { className: 'reader-empty' }, total ? uiSpan('这一类还没有记录。', 'Nothing here yet.') : uiSpan('还没有记录。在正文里选中一句话试试。', 'Nothing yet. Try selecting a sentence in the paper.')));
         return;
       }
       for (const entry of shown) {
@@ -1069,7 +1074,7 @@
         const item = node('li', { className: 'note-entry' }, header);
         if (entry.type === 'highlight') {
           item.append(node('blockquote', { textContent: entry.item.text }));
-          const toNote = node('button', { type: 'button', className: 'subtle-button' }, uiSpan('写笔记', 'Add note'));
+          const toNote = node('button', { type: 'button', className: 'subtle-button' }, uiSpan('记笔记', 'Add note'));
           toNote.addEventListener('click', () => startNote({ sourceId: entry.item.blockId, quote: entry.item, existingHighlight: entry.item.id }));
           const remove = node('button', { type: 'button', className: 'subtle-button' }, uiSpan('删除', 'Delete'));
           remove.addEventListener('click', () => highlights.remove(entry.item.id));
@@ -1106,7 +1111,7 @@
       persist();
       highlights.refreshLinks();
       render();
-      setNotice('已删除记录。', 'Note deleted.');
+      setNotice('已删除。', 'Deleted.');
     }
 
     function clearEditor() {
@@ -1137,7 +1142,7 @@
     form.addEventListener('submit', event => {
       event.preventDefault();
       const message = text.value.trim();
-      if (!message) { setNotice('请先填写内容。', 'Write something before saving.'); text.focus(); return; }
+      if (!message) { setNotice('先写点内容再保存。', 'Write something first.'); text.focus(); return; }
       let highlightId = linkHighlight;
       if (quote && !highlightId && quote.blockId && Number.isInteger(quote.start)) {
         highlightId = highlights.add({ blockId: quote.blockId, part: quote.part, start: quote.start, end: quote.end, text: quote.text }, 'yellow').id;
@@ -1154,7 +1159,7 @@
       clearEditor();
       highlights.refreshLinks();
       render();
-      setNotice(storageAvailable ? '已保存。' : '已在本次打开期间保留，请导出备份。', storageAvailable ? 'Saved.' : 'Kept for this session only. Export a backup.');
+      setNotice(storageAvailable ? '已保存。' : '这次先记下了，但浏览器存不了，关页前请备份到文件。', storageAvailable ? 'Saved.' : 'Kept for this session only. Export a backup.');
     });
     cancel.addEventListener('click', () => clearEditor());
     source.addEventListener('change', () => { sourceTouched = true; });
@@ -1187,7 +1192,7 @@
         const added = validNotes(backup.notes ?? []).filter(note => !known.has(note.id));
         const knownMarks = new Set(highlights.list.map(item => item.id));
         const marks = (Array.isArray(backup.highlights) ? backup.highlights : []).filter(validHighlight).filter(item => !knownMarks.has(item.id));
-        if (!added.length && !marks.length) { setNotice('没有可导入的新记录。', 'There is nothing new to import.'); return; }
+        if (!added.length && !marks.length) { setNotice('这份备份里的内容都已经在了。', 'Everything in this backup is already here.'); return; }
         list = [...list, ...added];
         persist();
         for (const item of marks) { highlights.list.push(item); highlights.paint(item); }
@@ -1199,7 +1204,7 @@
         render();
         setNotice(`已导入 ${added.length} 条记录、${marks.length} 处划线。`, `Imported ${added.length} note(s) and ${marks.length} highlight(s).`);
       } catch {
-        setNotice('无法读取这份备份。', 'This backup could not be read.');
+        setNotice('读不了这个文件，请选导出时得到的 .json 备份。', 'Can’t read this file. Choose the .json backup you exported.');
       }
     });
 
@@ -1238,7 +1243,7 @@
         box.closest('.review-card').classList.toggle('is-done', box.checked);
       }
       const finished = boxes.filter(box => box.checked).length;
-      progress.textContent = boxes.length ? L(`已处理 ${finished} / ${boxes.length}`, `${finished} of ${boxes.length} resolved`) : '';
+      progress.textContent = boxes.length ? L(`核对了 ${finished} / ${boxes.length}`, `${finished} of ${boxes.length} checked`) : '';
     }
     boxes.forEach(box => box.addEventListener('change', () => {
       if (box.checked) done[box.dataset.reviewDone] = true; else delete done[box.dataset.reviewDone];
@@ -1278,7 +1283,7 @@
     };
     section(L('我的审稿意见', 'My review comments'), sorted.filter(note => note.kind === 'review'));
     if (data.reviews.length) {
-      lines.push(`## ${L('预置审稿要点', 'Prepared review points')}`, '');
+      lines.push(`## ${L('审稿时可以核对的地方', 'Things to check when reviewing')}`, '');
       const names = { major: L('主要问题', 'Major'), minor: L('次要问题', 'Minor'), check: L('待核查', 'To verify') };
       data.reviews.forEach((item, index) => {
         const state = reviews.isDone(String(index + 1)) ? L('已处理', 'resolved') : L('未处理', 'open');
@@ -1296,7 +1301,10 @@
       marks.forEach(item => lines.push(`- “${item.text.trim()}” — ${where(item.blockId)}`));
       lines.push('');
     }
-    if (!all.length && !marks.length && !data.reviews.length) lines.push(L('（暂无记录）', '(No notes yet)'));
+    const extra = { lines: [] };
+    document.dispatchEvent(new CustomEvent('reader:export-markdown', { detail: extra }));
+    lines.push(...extra.lines);
+    if (!all.length && !marks.length && !data.reviews.length && !extra.lines.length) lines.push(L('（还没有记录）', '(Nothing yet)'));
     const safe = (paper.title || 'paper').replace(/[^A-Za-z0-9一-鿿]+/g, '-').slice(0, 60).replace(/^-|-$/g, '');
     download(`${safe || 'paper'}-notes.md`, lines.join('\n'), 'text/markdown');
   }
@@ -1343,6 +1351,7 @@
   /* ------------------------------------------------------------ keyboard */
   document.addEventListener('keydown', event => {
     if (event.key === 'Escape') {
+      if (!isSplit() && root.classList.contains('sheet-open') && !document.querySelector('dialog[open]')) closeSheet();
       hidePopovers();
       termTip.hidden = true;
       closeMenus();
@@ -1355,7 +1364,7 @@
     if (target.closest?.('input, textarea, select, [contenteditable="true"]') || document.querySelector('dialog[open]')) return;
     const actions = {
       j: () => step(1), k: () => step(-1), '/': () => search.open(), t: () => openToc(!tocDrawer.classList.contains('open')),
-      1: () => selectTab('overview'), 2: () => selectTab('close'), 3: () => selectTab('visuals'), 4: () => selectTab('notes'),
+      ...Object.fromEntries(tabs.map((tab, index) => [String(index + 1), () => selectTab(tab.dataset.panel)])),
       l: () => setLanguage({ bi: 'zh', zh: 'en', en: 'bi' }[language]),
       n: () => notes.startNote({ sourceId: selectedBlock ?? spyBlock }),
       f: () => keepAnchor(() => setFocus(!settings.focus)),
@@ -1368,12 +1377,22 @@
     action();
   });
 
+  /* ------------------------------------------------------------ shared API for reader_study.js */
+  window.NatureReader = Object.freeze({
+    data, blocks, order, orderIndex, sections, store, paperKey, node, uiSpan, L, sourceLabel, plainText,
+    selectTab, goTo, showToast, copyText, download, citation, citeShort, askAbout, isSplit, agentHosted,
+    language: () => language,
+    currentBlock: () => selectedBlock ?? spyBlock,
+    storageOk: () => storageAvailable,
+  });
+
   /* ------------------------------------------------------------ start */
   const measureBar = () => root.style.setProperty('--bar-h', `${Math.round(topbar.getBoundingClientRect().height)}px`);
   measureBar();
   window.addEventListener('resize', measureBar);
   setTheme(settings.theme);
   root.style.setProperty('--reading-size', `${settings.fontSize}px`);
+  $('#font-size-value').textContent = String(settings.fontSize);
   setSplit(settings.split);
   setFocus(Boolean(settings.focus) && isSplit());
   applyOptions();
@@ -1389,8 +1408,8 @@
   else {
     const last = store.get(paperKey('position'), null);
     if (typeof last === 'string' && blocks.has(last) && orderIndex.get(last) > 1) {
-      showToast(L(`上次读到 ${sourceLabel(last)}`, `You stopped at ${sourceLabel(last)}`),
-        { label: L('继续阅读', 'Resume'), run: () => goTo(last, { updateAddress: false }) }, 9000);
+      showToast(L(`上次读到 ${sourceLabel(last)}`, `Last time you stopped at ${sourceLabel(last)}`),
+        { label: L('接着读', 'Continue'), run: () => goTo(last, { updateAddress: false }) }, 9000);
     }
   }
   requestAnimationFrame(updateSpy);
