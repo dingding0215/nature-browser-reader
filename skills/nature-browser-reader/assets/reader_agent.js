@@ -356,6 +356,104 @@
     }
   }
 
+  // Translation has its own request, provider choice and display. Never reuse a chat turn.
+  const dialog = byId('translate-dialog');
+  const target = byId('translate-target');
+  const translator = byId('translate-model');
+  const run = byId('translate-run');
+  const cancel = byId('translate-stop');
+  const copy = byId('translate-copy');
+  const result = byId('translate-result');
+  const notice = byId('translate-status');
+  const providers = JSON.parse(document.querySelector('meta[name="reader-translators"]')?.content || '[]');
+  for (const m of providers) translator.add(new Option(m.label, m.id));
+  let translating = null, approved = '', passage = '', translated = '';
+
+  function resetTranslation() {
+    translating?.abort();
+    translating = null;
+    target.disabled = translator.disabled = run.disabled = false;
+    cancel.hidden = copy.hidden = true;
+    notice.textContent = result.textContent = translated = '';
+  }
+
+  async function translate() {
+    resetTranslation();
+    if (Array.from(passage).length > 6000) {
+      notice.textContent = tr('选文超过 6000 字符，请分段选择。', 'Select up to 6,000 characters at a time.');
+      return;
+    }
+    const controller = new AbortController();
+    translating = controller;
+    approved = translator.value;
+    target.disabled = translator.disabled = run.disabled = true;
+    cancel.hidden = false;
+    notice.textContent = tr('翻译中…', 'Translating…');
+    let answer = '';
+    try {
+      const response = await fetch('/api/translate', {
+        method: 'POST', signal: controller.signal,
+        headers: {'Content-Type': 'application/json', 'X-Reader-Session': session},
+        body: JSON.stringify({model: approved, target: target.value, text: passage}),
+      });
+      await readReply(response, chunk => {
+        if (translating === controller) result.textContent = (answer += chunk);
+      });
+      if (translating !== controller) return;
+      if (!answer.trim()) throw new Error('other');
+      translated = answer.trim();
+      window.NatureReader.renderMathIn(result);
+      copy.hidden = false;
+      notice.textContent = tr('选文译文', 'Translation');
+    } catch (error) {
+      if (translating !== controller) return;
+      result.textContent = '';
+      notice.textContent = tr(...(errors[error.message] || (error instanceof TypeError ? errors.network : errors.other)));
+    } finally {
+      if (translating === controller) {
+        translating = null;
+        target.disabled = translator.disabled = run.disabled = false;
+        cancel.hidden = true;
+      }
+    }
+  }
+
+  run.addEventListener('click', translate);
+  target.addEventListener('change', resetTranslation);
+  translator.addEventListener('change', () => { approved = ''; resetTranslation(); });
+  cancel.addEventListener('click', () => { resetTranslation(); notice.textContent = tr('已停止。', 'Stopped.'); });
+  copy.addEventListener('click', () => window.NatureReader.copyText(translated, tr('已复制译文', 'Translation copied')));
+  dialog.addEventListener('close', resetTranslation);
+  document.addEventListener('reader:translate', ({detail}) => {
+    resetTranslation();
+    passage = detail.text.trim();
+    byId('translate-from').textContent = passage;
+    const zh = /\p{Script=Han}/u.test(passage);
+    target.value = zh ? 'en' : 'zh';
+    const online = ready && providers.length > 0;
+    byId('translate-controls').hidden = !online;
+    const hint = byId('translate-hint');
+    if (online) {
+      hint.textContent = tr('只发送选中文字。确认一次后，本页再点「翻译」会直接使用此模型。可改选模型或译入语言。',
+                            'Only selected text is sent. After confirmation, Translate reuses this model on this page. You can change the model or target.');
+      if (approved === translator.value) translate();
+    } else {
+      hint.textContent = tr('逐句翻译需要配置模型并用新版 serve_reader.py 启动，不加 --library-only。离线时可查看已有的整段对照。',
+                            'For fresh translations, configure a model and run the updated serve_reader.py without --library-only. Offline mode shows existing parallel passages.');
+      const section = byId('block-' + detail.blockId);
+      const other = section?.querySelector(detail.part === 'translation' ? '.original' : '.translation');
+      if (other && section.querySelector('.translation') && section.querySelector('.original')) {
+        translated = window.NatureReader.plainText(other).trim();
+        notice.textContent = tr('已有整段对照（范围可能大于选文）', 'Existing parallel passage (may cover more than the selection)');
+        result.textContent = translated;
+        window.NatureReader.renderMathIn(result);
+        copy.hidden = !translated;
+      } else {
+        notice.textContent = tr('这段没有预存对照。', 'No parallel text is stored for this passage.');
+      }
+    }
+    dialog.showModal();
+  });
   document.addEventListener('reader:attach-passage', event => {
     const { blockId, text } = event.detail;
     if (!text.trim() || !byId(`source-${blockId}`)) return;
@@ -460,7 +558,7 @@
     log.querySelectorAll('[data-role="reader"] strong').forEach(el => { el.textContent = tr('你', 'You'); });
     renderFiles();
   }
-  if (ready && !models.length) state(['请更新并重启本地问答服务。', 'Update and restart the local Q&A server.'], true);
+  if (ready && !models.length) state(['当前仅启用本机文献库。需要问答时，请配置模型并重新启动服务。', 'Local library only. Configure a model and restart to enable questions.'], true);
   document.addEventListener('reader:language', localize);
   localize();
 })();

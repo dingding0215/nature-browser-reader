@@ -121,13 +121,17 @@ def api_events(url, kind, model, key, instructions, question):
         raise AgentError("incomplete")
 
 
-def claude_cli(executable, instructions, question):
+def claude_cli(executable, instructions, question, *, model=None, effort=None):
     """Use Claude Code's signed-in print mode with actions and custom integrations disabled."""
     msg = {"type": "user", "message": {"role": "user", "content": claude_parts(*model_input(question))}}
     cmd = [executable, "-p", "--safe-mode", "--tools", "", "--strict-mcp-config", "--mcp-config",
            '{"mcpServers":{}}', "--no-session-persistence", "--input-format", "stream-json",
            "--output-format", "stream-json", "--verbose", "--include-partial-messages",
            "--system-prompt", instructions]
+    if model:
+        cmd.extend(["--model", model])
+    if effort:
+        cmd.extend(["--effort", effort])
     try:
         with tempfile.TemporaryDirectory(prefix="reader-claude-") as folder, subprocess.Popen(
             cmd, cwd=folder, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,

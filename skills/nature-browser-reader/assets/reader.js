@@ -26,8 +26,11 @@
     },
     set(key, value) {
       try {
+        const tracked = key === paperKey('notes') || key === paperKey('highlights') || key === PREFIX + ':favorites';
+        const previous = tracked ? this.get(key, []) : null;
         localStorage.setItem(key, JSON.stringify(value));
         storageAvailable = true;
+        if (tracked) document.dispatchEvent(new CustomEvent('reader:saved', {detail:{key, previous, value}}));
       } catch {
         storageAvailable = false;
       }
@@ -100,7 +103,7 @@
     } catch {
       const area = node('textarea', { value: text });
       area.style.cssText = 'position:fixed;opacity:0;pointer-events:none';
-      document.body.append(area);
+      (document.querySelector('dialog[open]') || document.body).append(area);
       area.select();
       document.execCommand('copy');
       area.remove();
@@ -220,7 +223,7 @@
     const original = $('.original, .equation-row', section);
     const translation = $('.translation', section);
     if (original?.classList.contains('equation-row')) parts.push($('.equation-tex', original).dataset.latex);
-    else if (language !== 'zh' && original) parts.push(plainText(original).trim());
+    else if ((language !== 'zh' || !translation) && original) parts.push(plainText(original).trim());
     if (language !== 'en' && translation) parts.push(plainText(translation).trim());
     copyText(`${parts.join('\n\n')}\n\n—— ${citeShort(id)}`, L('这段已复制，末尾带着出处', 'Passage copied, with its source'));
   }
@@ -512,7 +515,7 @@
     if (!image) return;
     const figureId = image.dataset.zoom;
     const section = image.closest('[data-source-block]');
-    const captionSource = section ? $(language === 'zh' ? '.translation' : '.original', section) : image.closest('figure')?.querySelector('figcaption');
+    const captionSource = section ? ($(language === 'zh' ? '.translation' : '.original', section) || $('.original, .translation', section)) : image.closest('figure')?.querySelector('figcaption');
     lightboxImage.src = image.src;
     lightboxImage.alt = image.alt;
     $('#lightbox-title').textContent = figureId;
@@ -778,6 +781,8 @@
       highlights.add(picked, button.dataset.hlColor);
     } else if (button.dataset.selAction === 'copy') {
       copyText(`“${picked.text.trim()}”\n—— ${citeShort(picked.blockId)}`, L('已复制，末尾带着出处', 'Quote copied, with its source'));
+    } else if (button.dataset.selAction === 'translate') {
+      document.dispatchEvent(new CustomEvent('reader:translate', {detail: picked}));
     } else if (button.dataset.selAction === 'ask') {
       askAbout(picked);
     } else if (button.dataset.selAction === 'favorite') {
@@ -805,6 +810,7 @@
     if (button.dataset.markColor) highlights.recolor(item.id, button.dataset.markColor);
     else if (button.dataset.markAction === 'delete') highlights.remove(item.id);
     else if (button.dataset.markAction === 'ask') askAbout(item);
+    else if (button.dataset.markAction === 'translate') document.dispatchEvent(new CustomEvent('reader:translate', {detail: item}));
     else if (button.dataset.markAction === 'favorite') document.dispatchEvent(new CustomEvent('reader:favorite-passage', { detail: item }));
     else notes.startNote({ sourceId: item.blockId, quote: item, existingHighlight: item.id });
     hidePopovers();
@@ -1173,6 +1179,15 @@
 
     return {
       render, startNote,
+      validNotes,
+      merge(entries, marks) {
+        const added = validNotes(entries).filter(n => !list.some(old => n.id === old.id));
+        const fresh = marks.filter(validHighlight).filter(m => !highlights.list.some(old => m.id === old.id));
+        if (added.length) { list.push(...added); persist(); }
+        for (const m of fresh) { highlights.list.push(m); highlights.paint(m); }
+        if (fresh.length) { highlights.save(); highlights.refreshLinks(); }
+        if (added.length || fresh.length) render();
+      },
       linked: id => list.some(note => note.highlight === id),
       followSelection(id) {
         if (!editing && !sourceTouched && !text.value.trim() && !quote && blocks.has(id)) source.value = id;
@@ -1368,6 +1383,7 @@
     language: () => language,
     currentBlock: () => selectedBlock ?? spyBlock,
     storageOk: () => storageAvailable,
+    libraryNotes: {validate: notes.validNotes, validHighlight, merge: notes.merge},
   });
 
   /* ------------------------------------------------------------ start */

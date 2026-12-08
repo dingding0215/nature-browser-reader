@@ -390,6 +390,16 @@
     .popover .dot[data-color="yellow"] { background: #ffe066; } .popover .dot[data-color="green"] { background: #9ddb94; }
     .popover .dot[data-color="blue"] { background: #9cc3f5; } .popover .dot[data-color="pink"] { background: #f3a9c2; }
     .popover .divider { width: 1px; height: 18px; background: color-mix(in srgb, var(--on-pop) 24%, transparent); margin-inline: 4px; }
+    #translate-dialog { width: min(33rem, calc(100vw - 24px)); max-height: 85dvh; overflow: auto; }
+    @@LIBRARY_STYLE@@
+    #translate-dialog .dialog-body { display: grid; gap: 12px; }
+    #translate-dialog :is(select,button) { max-width: 100%; }
+    #translate-from, #translate-result { overflow-wrap: anywhere; white-space: pre-wrap; line-height: 1.7; }
+    #translate-from { max-height: 18vh; overflow: auto; color: var(--muted); font-size: .88rem; padding-inline-start: 12px; border-inline-start: 2px solid var(--line); }
+    #translate-result { font-size: 1.06rem; max-height: 36vh; overflow: auto; }
+    #translate-hint, #translate-status { font-size: .84rem; color: var(--muted); }
+    #translate-controls:not([hidden]) { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    @media (max-width: 620px) { #selection-pop, #mark-pop { border-radius: 16px; justify-content: center; } }
     .term-tip { position: fixed; z-index: 46; max-width: 340px; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--r-m); background: var(--raised); box-shadow: var(--float); font-size: .82rem; line-height: 1.65; }
     .term-tip strong { display: block; font-size: .9rem; }
     .term-tip .tip-zh { color: var(--accent); font-weight: 700; }
@@ -658,6 +668,7 @@
   <header class="topbar">
     <div class="topbar-left">
       @@SHELF_LINK@@
+      <button type="button" class="chip-button" id="library-open" aria-haspopup="dialog"><span data-ui="zh">文献库</span><span data-ui="en">Papers</span></button>
       <button type="button" class="chip-button" id="toc-toggle" aria-expanded="false" aria-controls="toc-drawer" title="目录 (T)">
         <svg class="i" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 4h11M2.5 8h11M2.5 12h7"/></svg>
         <span class="label-text"><span data-ui="zh">目录</span><span data-ui="en">Contents</span></span>
@@ -769,7 +780,7 @@
         <div id="panel-refs" role="tabpanel" aria-labelledby="tab-refs" tabindex="0" hidden></div>
         <div id="panel-overview" role="tabpanel" aria-labelledby="tab-overview" tabindex="0">
           <header class="panel-head"><div><h2><span data-ui="zh">先看懂这篇</span><span data-ui="en">The paper in brief</span></h2>
-            <p><span data-ui="zh">按顺序读下面四段：讲了个什么故事，要解决什么，怎么做的，结果如何。点出处能跳回原文。</span><span data-ui="en">Read these in order: the story, the question, the method, the result. Tap a source to jump to the passage.</span></p></div>
+            <p><span data-ui="zh">先看研究问题、方法和结果。点每段下方的出处可以跳回原文。</span><span data-ui="en">Start with the question, method and results. Select a source below each card to read the passage.</span></p></div>
             <button type="button" class="icon-button sheet-close" data-close-sheet title="收起">✕</button></header>
           @@OVERVIEW@@
         </div>
@@ -908,6 +919,23 @@
       </dl>
     </div>
   </dialog>
+  <dialog id="translate-dialog" aria-labelledby="translate-heading">
+    <div class="dialog-head"><strong id="translate-heading"><span data-ui="zh">划线翻译</span><span data-ui="en">Translate selection</span></strong>
+      <button type="button" class="icon-button" data-close-dialog aria-label="关闭 / Close">✕</button></div>
+    <div class="dialog-body">
+      <div id="translate-from"></div>
+      <div id="translate-controls" hidden>
+        <select id="translate-target" aria-label="译为 / Translate into"><option value="zh">→ 简体中文</option><option value="en">→ English</option></select>
+        <select id="translate-model" aria-label="翻译模型 / Translator"></select>
+        <button type="button" class="primary-button" id="translate-run"><span data-ui="zh">翻译</span><span data-ui="en">Translate</span></button>
+        <button type="button" class="subtle-button" id="translate-stop" hidden><span data-ui="zh">停止</span><span data-ui="en">Stop</span></button>
+      </div>
+      <div id="translate-hint"></div>
+      <div id="translate-status" role="status"></div>
+      <div id="translate-result" dir="auto"></div>
+      <button type="button" class="subtle-button" id="translate-copy" hidden><span data-ui="zh">复制译文</span><span data-ui="en">Copy translation</span></button>
+    </div>
+  </dialog>
   <div class="popover" id="selection-pop" hidden role="toolbar" aria-label="划词工具 / Selection tools">
     <button type="button" class="dot" data-hl-color="yellow" data-color="yellow" title="黄色划线"></button>
     <button type="button" class="dot" data-hl-color="green" data-color="green" title="绿色划线"></button>
@@ -916,6 +944,7 @@
     <span class="divider"></span>
     <button type="button" data-sel-action="note"><span data-ui="zh">记笔记</span><span data-ui="en">Note</span></button>
     <button type="button" data-sel-action="favorite"><span data-ui="zh">收藏写法</span><span data-ui="en">Save</span></button>
+    <button type="button" data-sel-action="translate" aria-haspopup="dialog"><span data-ui="zh">翻译</span><span data-ui="en">Translate</span></button>
     <button type="button" data-sel-action="ask"><span data-ui="zh">提问</span><span data-ui="en">Ask</span></button>
     <button type="button" data-sel-action="review"><span data-ui="zh">审稿意见</span><span data-ui="en">Review</span></button>
     <button type="button" data-sel-action="copy"><span data-ui="zh">复制（带出处）</span><span data-ui="en">Copy with source</span></button>
@@ -928,6 +957,7 @@
     <span class="divider"></span>
     <button type="button" data-mark-action="note"><span data-ui="zh">记笔记</span><span data-ui="en">Note</span></button>
     <button type="button" data-mark-action="favorite"><span data-ui="zh">收藏</span><span data-ui="en">Save</span></button>
+    <button type="button" data-mark-action="translate" aria-haspopup="dialog"><span data-ui="zh">翻译</span><span data-ui="en">Translate</span></button>
     <button type="button" data-mark-action="ask"><span data-ui="zh">提问</span><span data-ui="en">Ask</span></button>
     <button type="button" data-mark-action="delete"><span data-ui="zh">去掉划线</span><span data-ui="en">Remove</span></button>
   </div>
@@ -942,6 +972,7 @@
   <script>@@AGENT_SCRIPT@@</script>
   <script>@@STUDY_SCRIPT@@</script>
   <script>@@GALLERY_SCRIPT@@</script>
+  <script>@@LIBRARY_SCRIPT@@</script>
   <script>@@REF_SCRIPT@@</script>
 </body>
 </html>

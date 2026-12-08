@@ -71,6 +71,15 @@ class ReaderServerTests(unittest.TestCase):
         self.assertEqual(self.post(question, token="")[0], 403)
         self.assertEqual(self.questions, [])
 
+    def test_translation_and_archive_share_origin_and_session_protection(self):
+        for path in ("/api/library", "/api/translate"):
+            self.assertEqual(self.post({}, token="", path=path)[0], 403)
+            self.assertEqual(self.post({}, origin="https://elsewhere.example", path=path)[0], 403)
+        status, _, _ = self.post(dict(target="zh", text="Selected only", history=["private"],
+                                      attachments=["private"]), path="/api/translate")
+        self.assertEqual(status, 200)
+        self.assertEqual(self.questions, [dict(target="zh", text="Selected only")])
+
     def test_selected_excerpt_and_history_stream_in_order(self):
         payload = {
             "question": "这一步是什么意思？", "language": "zh", "title": "Example",

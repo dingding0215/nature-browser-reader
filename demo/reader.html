@@ -429,6 +429,44 @@
     .popover .dot[data-color="yellow"] { background: #ffe066; } .popover .dot[data-color="green"] { background: #9ddb94; }
     .popover .dot[data-color="blue"] { background: #9cc3f5; } .popover .dot[data-color="pink"] { background: #f3a9c2; }
     .popover .divider { width: 1px; height: 18px; background: color-mix(in srgb, var(--on-pop) 24%, transparent); margin-inline: 4px; }
+    #translate-dialog { width: min(33rem, calc(100vw - 24px)); max-height: 85dvh; overflow: auto; }
+    #library-dialog { width:min(1060px,96vw); height:min(820px,91dvh); color:var(--ink); background:var(--canvas); }
+#library-dialog[open] { display:flex; flex-direction:column; }
+#library-dialog .dialog-head { background:var(--raised); }
+#library-dialog .lib-body { overflow:auto; padding:0 clamp(12px,3vw,28px) 24px; }
+#library-dialog .lib-filters, #library-dialog .lib-actions { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+#library-dialog .lib-filters { padding:15px 0 9px; background:var(--canvas); position:sticky; top:0; z-index:1; }
+#library-dialog :is(input,select) { min-width:0; max-width:100%; font:inherit; font-size:.88rem; padding:8px 10px; color:var(--ink); background:var(--raised); border:1px solid var(--line); border-radius:10px; }
+#library-dialog input[type=search] { flex:1 1 210px; }
+#library-dialog select { flex:0 1 165px; }
+#library-dialog .lib-meta { font-size:.82rem; color:var(--muted); overflow-wrap:anywhere; margin:7px 0; }
+#library-dialog .lib-count { margin:15px 0 6px; font-weight:650; color:var(--accent); }
+#library-dialog h3 { margin:21px 0 9px; font:600 1.13rem/1.45 var(--serif); overflow-wrap:anywhere; }
+#library-dialog .lib-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr)); gap:10px; align-items:start; }
+#library-dialog .lib-card { padding:15px 17px; border:1px solid var(--line); border-radius:14px; background:var(--raised); min-width:0; overflow-wrap:anywhere; }
+#library-dialog .lib-kind { color:var(--accent); font-size:.79rem; font-weight:650; margin-bottom:6px; }
+#library-dialog .lib-text { white-space:pre-wrap; line-height:1.7; font-size:.94rem; max-height:16rem; overflow:auto; }
+#library-dialog .lib-quote { border-inline-start:3px solid var(--marker); padding-inline-start:10px; margin-block:8px; color:var(--muted); }
+#library-dialog .lib-actions { margin-top:10px; }
+#library-dialog .lib-art { overflow:auto; max-height:360px; margin:8px 0; background:var(--page); }
+#library-dialog .lib-art img { max-width:100%; max-height:335px; object-fit:contain; display:block; margin:auto; }
+#library-dialog summary { cursor:pointer; font-size:.9rem; color:var(--accent); margin-top:8px; }
+#library-dialog .lib-error, #library-open[data-error] { color:#bf582a; }
+@media (max-width:620px) {
+  #library-dialog .lib-filters { position:static; }
+  #library-dialog select { flex:1 1 40%; }
+  .topbar-left:has(#library-open) { gap:3px; }
+  #library-open { padding-inline:7px; }
+}
+
+    #translate-dialog .dialog-body { display: grid; gap: 12px; }
+    #translate-dialog :is(select,button) { max-width: 100%; }
+    #translate-from, #translate-result { overflow-wrap: anywhere; white-space: pre-wrap; line-height: 1.7; }
+    #translate-from { max-height: 18vh; overflow: auto; color: var(--muted); font-size: .88rem; padding-inline-start: 12px; border-inline-start: 2px solid var(--line); }
+    #translate-result { font-size: 1.06rem; max-height: 36vh; overflow: auto; }
+    #translate-hint, #translate-status { font-size: .84rem; color: var(--muted); }
+    #translate-controls:not([hidden]) { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    @media (max-width: 620px) { #selection-pop, #mark-pop { border-radius: 16px; justify-content: center; } }
     .term-tip { position: fixed; z-index: 46; max-width: 340px; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--r-m); background: var(--raised); box-shadow: var(--float); font-size: .82rem; line-height: 1.65; }
     .term-tip strong { display: block; font-size: .9rem; }
     .term-tip .tip-zh { color: var(--accent); font-weight: 700; }
@@ -896,6 +934,7 @@ button.ref-marker:focus-visible,#panel-refs :focus-visible { outline:2px solid v
   <header class="topbar">
     <div class="topbar-left">
       <a class="chip-button reader-shelf-link" href="index.html" title="回到书架"><svg class="i" viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3.5 5.5 8l4.5 4.5"/></svg><span class="label-text"><span data-ui="zh">书架</span><span data-ui="en">Library</span></span></a>
+      <button type="button" class="chip-button" id="library-open" aria-haspopup="dialog"><span data-ui="zh">文献库</span><span data-ui="en">Papers</span></button>
       <button type="button" class="chip-button" id="toc-toggle" aria-expanded="false" aria-controls="toc-drawer" title="目录 (T)">
         <svg class="i" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 4h11M2.5 8h11M2.5 12h7"/></svg>
         <span class="label-text"><span data-ui="zh">目录</span><span data-ui="en">Contents</span></span>
@@ -1026,7 +1065,7 @@ button.ref-marker:focus-visible,#panel-refs :focus-visible { outline:2px solid v
         <div id="panel-refs" role="tabpanel" aria-labelledby="tab-refs" tabindex="0" hidden></div>
         <div id="panel-overview" role="tabpanel" aria-labelledby="tab-overview" tabindex="0">
           <header class="panel-head"><div><h2><span data-ui="zh">先看懂这篇</span><span data-ui="en">The paper in brief</span></h2>
-            <p><span data-ui="zh">按顺序读下面四段：讲了个什么故事，要解决什么，怎么做的，结果如何。点出处能跳回原文。</span><span data-ui="en">Read these in order: the story, the question, the method, the result. Tap a source to jump to the passage.</span></p></div>
+            <p><span data-ui="zh">先看研究问题、方法和结果。点每段下方的出处可以跳回原文。</span><span data-ui="en">Start with the question, method and results. Select a source below each card to read the passage.</span></p></div>
             <button type="button" class="icon-button sheet-close" data-close-sheet title="收起">✕</button></header>
           <article class="guide-card"><h3><span data-content-lang="zh" lang="zh-Hans">一句话讲完</span><span data-content-lang="en" lang="en">In one sentence</span></h3><div class="card-body"><span data-content-lang="zh" lang="zh-Hans">水下机器人巡检时可能突然收不到能用的海底回声。它先靠自身的运动传感器估算速度，等新的测速读数通过检查，再拿它来修正估计。</span><span data-content-lang="en" lang="en">An underwater robot can lose the seabed echoes it uses to measure how fast it is moving. It estimates its speed from its own motion sensors until a new speed reading passes checks and can correct the estimate.</span></div><div class="analogy"><span class="analogy-tag"><span data-ui="zh">打个比方（假设的场景）</span><span data-ui="en">An everyday comparison (made up)</span></span><div class="card-body"><span data-content-lang="zh" lang="zh-Hans">车进隧道后，导航可以靠车轮转了几圈、车朝哪边开来估位置。出隧道时，卫星给的新定位点先要过一遍检查。车轮帮助填上断掉的那一段，就像机器人暂时靠自己的传感器继续算。</span><span data-content-lang="en" lang="en">Inside a tunnel, a car navigator can estimate where it is from wheel turns and travel direction. When a satellite fix comes back, the navigator checks it before using it. The wheel data bridge the gap in the same way the robot&#x27;s motion sensors do.</span></div></div><ul class="source-links"><li><a href="#source-S002"><span data-content-lang="zh" lang="zh-Hans">第 1 页 S002</span><span data-content-lang="en" lang="en">p. 1, S002</span></a></li><li><a href="#source-S007"><span data-content-lang="zh" lang="zh-Hans">第 2 页 S007</span><span data-content-lang="en" lang="en">p. 2, S007</span></a></li></ul></article><article class="guide-card"><h3><span data-content-lang="zh" lang="zh-Hans">它想解决什么</span><span data-content-lang="en" lang="en">What problem it tackles</span></h3><div class="card-body"><span data-content-lang="zh" lang="zh-Hans">机器人越过海底的岩坎时，测速读数可能突然中断。如果这时还在转弯或减速，上一笔读数就容易和现在的速度对不上。怎样让导航继续工作，同时让操作员看出哪些速度有新读数支持？</span><span data-content-lang="en" lang="en">When the robot crosses a ledge, it can suddenly lose its speed readings. If it is turning or slowing down, the last reading can already be out of date. How can navigation continue while operators still see which speeds are backed by fresh readings?</span></div><div class="analogy"><span class="analogy-tag"><span data-ui="zh">打个比方（假设的场景）</span><span data-ui="en">An everyday comparison (made up)</span></span><div class="card-body"><span data-content-lang="zh" lang="zh-Hans">火车到站屏一直有数字。列车刚上报位置时，屏幕可以用新位置算到站时间；位置暂时断了，屏幕只能从上一次位置往后估。给预计时间加来源标签，就像给机器人的速度加标签。</span><span data-content-lang="en" lang="en">The station display keeps showing an arrival time. With a fresh train location, it can use that update. When the location feed goes quiet, it has to work from the last known position. A label tells passengers where the number came from, just as the robot labels its speeds.</span></div></div><ul class="source-links"><li><a href="#source-S003"><span data-content-lang="zh" lang="zh-Hans">第 1 页 S003</span><span data-content-lang="en" lang="en">p. 1, S003</span></a></li><li><a href="#source-S004"><span data-content-lang="zh" lang="zh-Hans">第 1 页 S004</span><span data-content-lang="en" lang="en">p. 1, S004</span></a></li></ul></article><article class="guide-card"><h3><span data-content-lang="zh" lang="zh-Hans">怎么做的</span><span data-content-lang="en" lang="en">How it works</span></h3><div class="card-body"><span data-content-lang="zh" lang="zh-Hans">能测到速度时，系统用测量值修正估计。测速中断后，它靠自身传感器记录的运动变化继续算，这叫惯性推算。读数回来时，先检查仪器状态，再看新读数与预期差得是否合理。两项都通过才用这笔读数。</span><span data-content-lang="en" lang="en">While the speed sensor has usable readings, the system uses them to correct its estimate. During a gap, it keeps calculating from changes picked up by the robot&#x27;s motion sensors. This is inertial propagation. When a new reading comes in, the system checks the instrument and asks whether the reading is reasonably close to what it expected. It uses the reading only after both checks pass.</span></div><div class="analogy"><span class="analogy-tag"><span data-ui="zh">打个比方（假设的场景）</span><span data-ui="en">An everyday comparison (made up)</span></span><div class="card-body"><span data-content-lang="zh" lang="zh-Hans">骑车时码表断了，你可以先凭踩踏和路况粗估速度。码表恢复后，先看传感器有没有连上，再看新读数与刚才的骑行状态是否相称。码表读数就像机器人的测速读数，恢复显示后还要过一遍检查。</span><span data-content-lang="en" lang="en">If a bicycle speedometer cuts out, you can make a rough estimate from how you are riding. When it comes back, check that the sensor is connected and that the new reading fits how you have been riding. The speedometer plays the role of the robot&#x27;s returning speed sensor.</span></div></div><ul class="source-links"><li><a href="#source-S006"><span data-content-lang="zh" lang="zh-Hans">第 2 页 S006</span><span data-content-lang="en" lang="en">p. 2, S006</span></a></li><li><a href="#source-S007"><span data-content-lang="zh" lang="zh-Hans">第 2 页 S007</span><span data-content-lang="en" lang="en">p. 2, S007</span></a></li></ul></article><article class="guide-card"><h3><span data-content-lang="zh" lang="zh-Hans">结果怎样</span><span data-content-lang="en" lang="en">What it shows</span></h3><div class="card-body"><span data-content-lang="zh" lang="zh-Hans">表 1 用假想数据演示怎么记等待时间。测速仪恢复后，第一种情境立刻有读数通过（0 秒），第二种等了 3 秒，第三种到记录结束都没等到，时长未知。实际巡检的精度还需要用独立参考数据验证。</span><span data-content-lang="en" lang="en">Table 1 uses hypothetical data to show how the wait is recorded. Once the instrument is back, the first usable reading comes immediately in one case (0 s) and after 3 s in another. In the third, the record ends before a reading passes the checks, so the wait is unknown. A real survey needs independent reference data to assess accuracy.</span></div><div class="analogy"><span class="analogy-tag"><span data-ui="zh">打个比方（假设的场景）</span><span data-ui="en">An everyday comparison (made up)</span></span><div class="card-body"><span data-content-lang="zh" lang="zh-Hans">收银系统断线后，可以记下两个时刻：系统重新连上、第一笔付款真正成功。前一个时刻像测速仪恢复，后一个像第一笔读数通过检查，两个时间相减就是等待时间。</span><span data-content-lang="en" lang="en">After a checkout system goes offline, you can record when it reconnects and when the first payment actually succeeds. Reconnecting is like the instrument coming back, and a successful payment is like the first reading that passes the checks. Subtract the two times to find the wait.</span></div></div><ul class="source-links"><li><a href="#source-S008"><span data-content-lang="zh" lang="zh-Hans">第 2 页 S008</span><span data-content-lang="en" lang="en">p. 2, S008</span></a></li><li><a href="#source-S012"><span data-content-lang="zh" lang="zh-Hans">第 3 页 S012</span><span data-content-lang="en" lang="en">p. 3, S012</span></a></li><li><a href="#source-S013"><span data-content-lang="zh" lang="zh-Hans">第 3 页 S013</span><span data-content-lang="en" lang="en">p. 3, S013</span></a></li></ul></article><nav class="section-index" aria-labelledby="section-index-title"><h3 id="section-index-title"><span data-ui="zh">各节一览</span><span data-ui="en">Sections</span></h3><ul><li><a href="#source-S001"><span><span data-content-lang="zh" lang="zh-Hans">速度观测为何会中断</span><span data-content-lang="en" lang="en">The measurement gap</span></span><small>p.1</small></a></li><li><a href="#source-S005"><span><span data-content-lang="zh" lang="zh-Hans">观测中断时如何推算，恢复后如何更新</span><span data-content-lang="en" lang="en">Propagating and recovering the estimate</span></span><small>p.2</small></a></li><li><a href="#source-S009"><span><span data-content-lang="zh" lang="zh-Hans">实际验证应看哪些记录</span><span data-content-lang="en" lang="en">What a validation run would show</span></span><small>p.3</small></a></li><li><a href="#source-H015"><span><span data-content-lang="zh" lang="zh-Hans">参考文献</span><span data-content-lang="en" lang="en">References</span></span><small>p.3</small></a></li></ul></nav><section class="section-index"><h3><span data-ui="zh">术语表</span><span data-ui="en">Glossary</span></h3><dl class="glossary-list"><div><dt>Doppler velocity log<span>多普勒测速仪</span></dt><dd><span data-content-lang="zh" lang="zh-Hans">根据声学回波的多普勒频移估计载体相对海底（或水层）的速度。</span><span data-content-lang="en" lang="en">Estimates vehicle velocity relative to the seafloor (or water) from the Doppler shift of acoustic returns.</span></dd></div><div><dt>bottom lock<span>底锁</span></dt><dd><span data-content-lang="zh" lang="zh-Hans">DVL 波束能稳定接收海底回波的状态；失去底锁就没有对地速度。</span><span data-content-lang="en" lang="en">State in which the DVL beams receive stable seabed returns; without it there is no bottom-relative velocity.</span></dd></div><div><dt>inertial propagation<span>惯性推算</span></dt><dd><span data-content-lang="zh" lang="zh-Hans">只用惯性测量递推位置和速度，误差随时间累积。</span><span data-content-lang="en" lang="en">Propagating position and velocity from inertial measurements alone; errors grow with time.</span></dd></div><div><dt>reacquisition<span>重新获得底锁</span></dt><dd><span data-content-lang="zh" lang="zh-Hans">中断后 DVL 再次锁定海底。</span><span data-content-lang="en" lang="en">The DVL locking onto the seabed again after an outage.</span></dd></div></dl></section>
         </div>
@@ -1165,6 +1204,23 @@ button.ref-marker:focus-visible,#panel-refs :focus-visible { outline:2px solid v
       </dl>
     </div>
   </dialog>
+  <dialog id="translate-dialog" aria-labelledby="translate-heading">
+    <div class="dialog-head"><strong id="translate-heading"><span data-ui="zh">划线翻译</span><span data-ui="en">Translate selection</span></strong>
+      <button type="button" class="icon-button" data-close-dialog aria-label="关闭 / Close">✕</button></div>
+    <div class="dialog-body">
+      <div id="translate-from"></div>
+      <div id="translate-controls" hidden>
+        <select id="translate-target" aria-label="译为 / Translate into"><option value="zh">→ 简体中文</option><option value="en">→ English</option></select>
+        <select id="translate-model" aria-label="翻译模型 / Translator"></select>
+        <button type="button" class="primary-button" id="translate-run"><span data-ui="zh">翻译</span><span data-ui="en">Translate</span></button>
+        <button type="button" class="subtle-button" id="translate-stop" hidden><span data-ui="zh">停止</span><span data-ui="en">Stop</span></button>
+      </div>
+      <div id="translate-hint"></div>
+      <div id="translate-status" role="status"></div>
+      <div id="translate-result" dir="auto"></div>
+      <button type="button" class="subtle-button" id="translate-copy" hidden><span data-ui="zh">复制译文</span><span data-ui="en">Copy translation</span></button>
+    </div>
+  </dialog>
   <div class="popover" id="selection-pop" hidden role="toolbar" aria-label="划词工具 / Selection tools">
     <button type="button" class="dot" data-hl-color="yellow" data-color="yellow" title="黄色划线"></button>
     <button type="button" class="dot" data-hl-color="green" data-color="green" title="绿色划线"></button>
@@ -1173,6 +1229,7 @@ button.ref-marker:focus-visible,#panel-refs :focus-visible { outline:2px solid v
     <span class="divider"></span>
     <button type="button" data-sel-action="note"><span data-ui="zh">记笔记</span><span data-ui="en">Note</span></button>
     <button type="button" data-sel-action="favorite"><span data-ui="zh">收藏写法</span><span data-ui="en">Save</span></button>
+    <button type="button" data-sel-action="translate" aria-haspopup="dialog"><span data-ui="zh">翻译</span><span data-ui="en">Translate</span></button>
     <button type="button" data-sel-action="ask"><span data-ui="zh">提问</span><span data-ui="en">Ask</span></button>
     <button type="button" data-sel-action="review"><span data-ui="zh">审稿意见</span><span data-ui="en">Review</span></button>
     <button type="button" data-sel-action="copy"><span data-ui="zh">复制（带出处）</span><span data-ui="en">Copy with source</span></button>
@@ -1185,6 +1242,7 @@ button.ref-marker:focus-visible,#panel-refs :focus-visible { outline:2px solid v
     <span class="divider"></span>
     <button type="button" data-mark-action="note"><span data-ui="zh">记笔记</span><span data-ui="en">Note</span></button>
     <button type="button" data-mark-action="favorite"><span data-ui="zh">收藏</span><span data-ui="en">Save</span></button>
+    <button type="button" data-mark-action="translate" aria-haspopup="dialog"><span data-ui="zh">翻译</span><span data-ui="en">Translate</span></button>
     <button type="button" data-mark-action="ask"><span data-ui="zh">提问</span><span data-ui="en">Ask</span></button>
     <button type="button" data-mark-action="delete"><span data-ui="zh">去掉划线</span><span data-ui="en">Remove</span></button>
   </div>
@@ -1507,8 +1565,11 @@ SOFTWARE.
     },
     set(key, value) {
       try {
+        const tracked = key === paperKey('notes') || key === paperKey('highlights') || key === PREFIX + ':favorites';
+        const previous = tracked ? this.get(key, []) : null;
         localStorage.setItem(key, JSON.stringify(value));
         storageAvailable = true;
+        if (tracked) document.dispatchEvent(new CustomEvent('reader:saved', {detail:{key, previous, value}}));
       } catch {
         storageAvailable = false;
       }
@@ -1581,7 +1642,7 @@ SOFTWARE.
     } catch {
       const area = node('textarea', { value: text });
       area.style.cssText = 'position:fixed;opacity:0;pointer-events:none';
-      document.body.append(area);
+      (document.querySelector('dialog[open]') || document.body).append(area);
       area.select();
       document.execCommand('copy');
       area.remove();
@@ -1701,7 +1762,7 @@ SOFTWARE.
     const original = $('.original, .equation-row', section);
     const translation = $('.translation', section);
     if (original?.classList.contains('equation-row')) parts.push($('.equation-tex', original).dataset.latex);
-    else if (language !== 'zh' && original) parts.push(plainText(original).trim());
+    else if ((language !== 'zh' || !translation) && original) parts.push(plainText(original).trim());
     if (language !== 'en' && translation) parts.push(plainText(translation).trim());
     copyText(`${parts.join('\n\n')}\n\n—— ${citeShort(id)}`, L('这段已复制，末尾带着出处', 'Passage copied, with its source'));
   }
@@ -1993,7 +2054,7 @@ SOFTWARE.
     if (!image) return;
     const figureId = image.dataset.zoom;
     const section = image.closest('[data-source-block]');
-    const captionSource = section ? $(language === 'zh' ? '.translation' : '.original', section) : image.closest('figure')?.querySelector('figcaption');
+    const captionSource = section ? ($(language === 'zh' ? '.translation' : '.original', section) || $('.original, .translation', section)) : image.closest('figure')?.querySelector('figcaption');
     lightboxImage.src = image.src;
     lightboxImage.alt = image.alt;
     $('#lightbox-title').textContent = figureId;
@@ -2259,6 +2320,8 @@ SOFTWARE.
       highlights.add(picked, button.dataset.hlColor);
     } else if (button.dataset.selAction === 'copy') {
       copyText(`“${picked.text.trim()}”\n—— ${citeShort(picked.blockId)}`, L('已复制，末尾带着出处', 'Quote copied, with its source'));
+    } else if (button.dataset.selAction === 'translate') {
+      document.dispatchEvent(new CustomEvent('reader:translate', {detail: picked}));
     } else if (button.dataset.selAction === 'ask') {
       askAbout(picked);
     } else if (button.dataset.selAction === 'favorite') {
@@ -2286,6 +2349,7 @@ SOFTWARE.
     if (button.dataset.markColor) highlights.recolor(item.id, button.dataset.markColor);
     else if (button.dataset.markAction === 'delete') highlights.remove(item.id);
     else if (button.dataset.markAction === 'ask') askAbout(item);
+    else if (button.dataset.markAction === 'translate') document.dispatchEvent(new CustomEvent('reader:translate', {detail: item}));
     else if (button.dataset.markAction === 'favorite') document.dispatchEvent(new CustomEvent('reader:favorite-passage', { detail: item }));
     else notes.startNote({ sourceId: item.blockId, quote: item, existingHighlight: item.id });
     hidePopovers();
@@ -2654,6 +2718,15 @@ SOFTWARE.
 
     return {
       render, startNote,
+      validNotes,
+      merge(entries, marks) {
+        const added = validNotes(entries).filter(n => !list.some(old => n.id === old.id));
+        const fresh = marks.filter(validHighlight).filter(m => !highlights.list.some(old => m.id === old.id));
+        if (added.length) { list.push(...added); persist(); }
+        for (const m of fresh) { highlights.list.push(m); highlights.paint(m); }
+        if (fresh.length) { highlights.save(); highlights.refreshLinks(); }
+        if (added.length || fresh.length) render();
+      },
       linked: id => list.some(note => note.highlight === id),
       followSelection(id) {
         if (!editing && !sourceTouched && !text.value.trim() && !quote && blocks.has(id)) source.value = id;
@@ -2849,6 +2922,7 @@ SOFTWARE.
     language: () => language,
     currentBlock: () => selectedBlock ?? spyBlock,
     storageOk: () => storageAvailable,
+    libraryNotes: {validate: notes.validNotes, validHighlight, merge: notes.merge},
   });
 
   /* ------------------------------------------------------------ start */
@@ -3421,6 +3495,104 @@ SOFTWARE.
     }
   }
 
+  // Translation has its own request, provider choice and display. Never reuse a chat turn.
+  const dialog = byId('translate-dialog');
+  const target = byId('translate-target');
+  const translator = byId('translate-model');
+  const run = byId('translate-run');
+  const cancel = byId('translate-stop');
+  const copy = byId('translate-copy');
+  const result = byId('translate-result');
+  const notice = byId('translate-status');
+  const providers = JSON.parse(document.querySelector('meta[name="reader-translators"]')?.content || '[]');
+  for (const m of providers) translator.add(new Option(m.label, m.id));
+  let translating = null, approved = '', passage = '', translated = '';
+
+  function resetTranslation() {
+    translating?.abort();
+    translating = null;
+    target.disabled = translator.disabled = run.disabled = false;
+    cancel.hidden = copy.hidden = true;
+    notice.textContent = result.textContent = translated = '';
+  }
+
+  async function translate() {
+    resetTranslation();
+    if (Array.from(passage).length > 6000) {
+      notice.textContent = tr('选文超过 6000 字符，请分段选择。', 'Select up to 6,000 characters at a time.');
+      return;
+    }
+    const controller = new AbortController();
+    translating = controller;
+    approved = translator.value;
+    target.disabled = translator.disabled = run.disabled = true;
+    cancel.hidden = false;
+    notice.textContent = tr('翻译中…', 'Translating…');
+    let answer = '';
+    try {
+      const response = await fetch('/api/translate', {
+        method: 'POST', signal: controller.signal,
+        headers: {'Content-Type': 'application/json', 'X-Reader-Session': session},
+        body: JSON.stringify({model: approved, target: target.value, text: passage}),
+      });
+      await readReply(response, chunk => {
+        if (translating === controller) result.textContent = (answer += chunk);
+      });
+      if (translating !== controller) return;
+      if (!answer.trim()) throw new Error('other');
+      translated = answer.trim();
+      window.NatureReader.renderMathIn(result);
+      copy.hidden = false;
+      notice.textContent = tr('选文译文', 'Translation');
+    } catch (error) {
+      if (translating !== controller) return;
+      result.textContent = '';
+      notice.textContent = tr(...(errors[error.message] || (error instanceof TypeError ? errors.network : errors.other)));
+    } finally {
+      if (translating === controller) {
+        translating = null;
+        target.disabled = translator.disabled = run.disabled = false;
+        cancel.hidden = true;
+      }
+    }
+  }
+
+  run.addEventListener('click', translate);
+  target.addEventListener('change', resetTranslation);
+  translator.addEventListener('change', () => { approved = ''; resetTranslation(); });
+  cancel.addEventListener('click', () => { resetTranslation(); notice.textContent = tr('已停止。', 'Stopped.'); });
+  copy.addEventListener('click', () => window.NatureReader.copyText(translated, tr('已复制译文', 'Translation copied')));
+  dialog.addEventListener('close', resetTranslation);
+  document.addEventListener('reader:translate', ({detail}) => {
+    resetTranslation();
+    passage = detail.text.trim();
+    byId('translate-from').textContent = passage;
+    const zh = /\p{Script=Han}/u.test(passage);
+    target.value = zh ? 'en' : 'zh';
+    const online = ready && providers.length > 0;
+    byId('translate-controls').hidden = !online;
+    const hint = byId('translate-hint');
+    if (online) {
+      hint.textContent = tr('只发送选中文字。确认一次后，本页再点「翻译」会直接使用此模型。可改选模型或译入语言。',
+                            'Only selected text is sent. After confirmation, Translate reuses this model on this page. You can change the model or target.');
+      if (approved === translator.value) translate();
+    } else {
+      hint.textContent = tr('逐句翻译需要配置模型并用新版 serve_reader.py 启动，不加 --library-only。离线时可查看已有的整段对照。',
+                            'For fresh translations, configure a model and run the updated serve_reader.py without --library-only. Offline mode shows existing parallel passages.');
+      const section = byId('block-' + detail.blockId);
+      const other = section?.querySelector(detail.part === 'translation' ? '.original' : '.translation');
+      if (other && section.querySelector('.translation') && section.querySelector('.original')) {
+        translated = window.NatureReader.plainText(other).trim();
+        notice.textContent = tr('已有整段对照（范围可能大于选文）', 'Existing parallel passage (may cover more than the selection)');
+        result.textContent = translated;
+        window.NatureReader.renderMathIn(result);
+        copy.hidden = !translated;
+      } else {
+        notice.textContent = tr('这段没有预存对照。', 'No parallel text is stored for this passage.');
+      }
+    }
+    dialog.showModal();
+  });
   document.addEventListener('reader:attach-passage', event => {
     const { blockId, text } = event.detail;
     if (!text.trim() || !byId(`source-${blockId}`)) return;
@@ -3525,7 +3697,7 @@ SOFTWARE.
     log.querySelectorAll('[data-role="reader"] strong').forEach(el => { el.textContent = tr('你', 'You'); });
     renderFiles();
   }
-  if (ready && !models.length) state(['请更新并重启本地问答服务。', 'Update and restart the local Q&A server.'], true);
+  if (ready && !models.length) state(['当前仅启用本机文献库。需要问答时，请配置模型并重新启动服务。', 'Local library only. Configure a model and restart to enable questions.'], true);
   document.addEventListener('reader:language', localize);
   localize();
 })();
@@ -3840,6 +4012,11 @@ SOFTWARE.
   document.addEventListener('reader:favorite-passage', event => favoritePassage(event.detail));
 
   /* ------------------------------------------------------------ drafts for imitation writing */
+  window.ReaderWriting = {validFav, tagName, merge(items) {
+    favorites.load();
+    const fresh = items.filter(validFav).filter(f => !favorites.list.some(old => old.id === f.id));
+    if (fresh.length) { favorites.list.push(...fresh); favorites.save(); refreshFavorites(); }
+  }};
   const draftKey = paperKey('drafts');
   let drafts = store.get(draftKey, {});
   if (!drafts || typeof drafts !== 'object' || Array.isArray(drafts)) drafts = {};
@@ -4875,6 +5052,7 @@ SOFTWARE.
       if (!confirm(L('移出这张图并删除它的收藏心得？论文原文会保留。','Remove this saved figure and its note? The paper will be kept.'))) return;
       try {
         await transaction(['items','pictures'],true,s => { s('items').delete(key); s('pictures').delete(key); });
+        libraryChange(f);
         await changed(L('已移出收藏','Removed'));
       } catch { fail(); }
     },'fg-remove'));
@@ -4891,6 +5069,7 @@ SOFTWARE.
         const entry = {...f,category:chosen,tags:uniq([...selected,...split(extra.value).map(t => normalize(strengths,t))]),note:note.value.trim(),time:Date.now()};
         const image = await media;
         await transaction(['items','pictures'],true,s => { s('items').put(entry,key); s('pictures').put(image,key); });
+        libraryChange(entry);
         await changed(L('已保存到图表收藏库','Saved to the figure library'));
       } catch { fail(); submit.disabled = false; }
     };
@@ -4960,6 +5139,7 @@ SOFTWARE.
       await load();
       changes?.postMessage('changed');
       const skipped = items.length - added;
+      document.dispatchEvent(new CustomEvent('reader:figures-imported'));
       status.textContent = L('导入 ' + added + ' 项，保留已有收藏，跳过重复 ' + skipped + ' 项。','Imported ' + added + '. Kept existing entries and skipped ' + skipped + ' duplicates.');
     } catch { status.textContent = L('导入失败。请检查图表备份文件和浏览器剩余空间。','Import failed. Check the backup and remaining storage.'); }
   }
@@ -4985,7 +5165,342 @@ SOFTWARE.
     await load();
     openFromLink();
   }
+  function libraryChange(entry) {
+    document.dispatchEvent(new CustomEvent('reader:figure-saved',{detail:{entry}}));
+  }
+  if (reader) window.ReaderFigures = {
+    category, tag, validate, visual,
+    async list() { return (await transaction(['items'],false,s=>s('items').getAll())).result; },
+    async media(f) { return (await transaction(['pictures'],false,s=>s('pictures').get(keyFor(f)))).result; },
+    async merge(items) {
+      if (!items.length) return;
+      items.forEach(validate);
+      await transaction(['items','pictures'],true,s=>{
+        for (const {entry,media} of items) {
+          const key=keyFor(entry), req=s('items').getKey(key);
+          req.onsuccess=()=>{ if(req.result===undefined) { s('items').put(entry,key); s('pictures').put(media,key); } };
+        }
+      });
+      await load();
+      changes?.postMessage('changed');
+    }
+  };
   start();
+})();
+</script>
+  <script>(() => {
+  'use strict';
+  const R=window.NatureReader, F=window.ReaderFigures, W=window.ReaderWriting;
+  const {data,store,L}=R, current=data.paperKey, prefix='nature-browser-reader:';
+  const session=document.querySelector('meta[name="reader-agent-session"]').content;
+  const hosted=!!session && !!document.querySelector('meta[name="reader-library"]');
+  const launch=document.getElementById('library-open');
+  const el=(tag,cls='',text='')=>{const e=document.createElement(tag);e.className=cls;e.textContent=text;return e};
+  const button=(name,fn)=>{const b=el('button','subtle-button',name);b.type='button';b.onclick=fn;return b};
+  const keyOk=k=>typeof k==='string' && /^[a-f0-9]{64}$/.test(k);
+  const idOf=o=>[o.paperKey,o.kind,o.id].join(':');
+  const record=(paperKey,kind,value)=>({paperKey,kind,id:value.id,value});
+  const pick=x=>x && (L(x.zh,x.en)||x.zh||x.en)||'';
+  const compact=values=>[...new Set(values.filter(v=>typeof v==='string' && v.trim()))];
+  const info=p=>[p.title_zh,p.title,p.venue,String(p.year||''),p.doi,...(Array.isArray(p.authors)?p.authors:[])];
+  const paperTitle=(p,k)=>pick({zh:p.title_zh,en:p.title})||k.slice(0,12);
+  const catalogKey=prefix+'library-papers';
+  const localInfo=()=>store.get(catalogKey,{});
+  const metadata={};
+  for(const k of ['title','title_zh','authors','venue','year','doi'])metadata[k]=data.paper[k];
+  store.set(catalogKey,{...localInfo(),[current]:metadata});
+  const dialog=el('dialog');dialog.id='library-dialog';dialog.setAttribute('aria-labelledby','library-title');
+  const head=el('div','dialog-head'),title=el('strong');title.id='library-title';
+  const close=button('✕',()=>dialog.close());close.setAttribute('aria-label','关闭 / Close');head.append(title,close);
+  const body=el('div','lib-body'), filters=el('div','lib-filters'), q=el('input'), paper=el('select'), kind=el('select'), tag=el('select'), group=el('select');
+  q.type='search';q.id='library-query';paper.id='library-paper';kind.id='library-kind';tag.id='library-tag';group.id='library-group';
+  filters.append(q,paper,kind,tag,group);
+  const hint=el('p','lib-meta'),status=el('p','lib-meta'),total=el('p','lib-count'),grid=el('div'),tools=el('div','lib-actions');
+  status.setAttribute('role','status');grid.id='library-results';
+  body.append(filters,hint,tools,status,total,grid);dialog.append(head,body);document.body.append(dialog);
+  const file=el('input');file.type='file';file.accept='.json';file.hidden=true;
+  const labels=()=>({paper:L('文献','Papers'),savedPaper:L('收藏全文','Saved papers'),figure:L('收藏图表','Figures'),writing:L('收藏写法','Writing'),note:L('笔记','Notes'),review:L('审稿意见','Reviews'),highlight:L('划线','Highlights')});
+  let state={papers:[],items:[]}, queue=Promise.resolve(), failed=false;
+  async function api(data){
+    const body=JSON.stringify(data);
+    const response=await fetch('/api/library',{method:'POST',headers:{'Content-Type':'application/json','X-Reader-Session':session},body,keepalive:data.action==='edit' && body.length<12000});
+    if(!response.ok)throw Error('library');
+    return response.json();
+  }
+  function error(message){
+    failed=true;launch.dataset.error='1';status.className='lib-meta lib-error';
+    status.textContent=message||L('文献库同步失败。请检查本机服务或存储权限，保留浏览器备份后重试。','Library sync failed. Check local service and storage. Keep a browser backup and retry.');
+    launch.title=status.textContent;
+    if(!dialog.open)R.showToast(status.textContent);
+  }
+  function enqueue(job){
+    queue=queue.then(job).catch(()=>error());
+    return queue;
+  }
+  // Persist identities only. A later visit can finish a write interrupted by closing the tab.
+  const pendingKey=o=>prefix+'pending:'+idOf(o);
+  let restoring=false;
+  function track(changes){
+    for(const o of changes)store.set(pendingKey(o),{paperKey:o.paperKey,kind:o.kind,id:o.id,stamp:crypto.randomUUID()});
+    enqueue(flush);
+  }
+  async function flush(){
+    const pending=Object.keys(localStorage).filter(k=>k.startsWith(prefix+'pending:')).map(k=>store.get(k,null)).filter(Boolean);
+    if(!pending.length)return;
+    const local=await browserItems(), index=new Map(local.items.map(o=>[idOf(o),o]));
+    for(const p of pending){
+      const o=index.get(idOf(p))||{paperKey:p.paperKey,kind:p.kind,id:p.id,value:null};
+      if(o.kind==='figure' && o.value)o.media=await F.media(o.value);
+      if(store.get(pendingKey(p),null)?.stamp!==p.stamp)continue;
+      await api({action:'edit',items:[o]});
+      if(store.get(pendingKey(p),null)?.stamp===p.stamp)localStorage.removeItem(pendingKey(p));
+    }
+  }
+  async function browserItems(){
+    const items=[],papers=localInfo();
+    for(let i=0;i<localStorage.length;i++){
+      const key=localStorage.key(i),m=/^nature-browser-reader:([a-f0-9]{64}):(notes|highlights|library-tags)$/.exec(key);
+      if(!m)continue;
+      const [,k,name]=m;
+      if(name==='library-tags')items.push(record(k,'tags',{id:'tags',tags:store.get(key,[])}));
+      else for(const v of store.get(key,[]))items.push(record(k,name==='notes'?'note':'highlight',v));
+    }
+    for(const v of store.get(prefix+'favorites',[]).filter(W.validFav))items.push(record(v.paperKey,'writing',v));
+    for(const v of await F.list()){
+      papers[v.paperKey] ||= v.paper;
+      items.push(record(v.paperKey,'figure',v));
+    }
+    for(const o of items)papers[o.paperKey] ||= {title:o.value.paperTitle||''};
+    return {papers:Object.entries(papers).filter(([k])=>keyOk(k)).map(([paperKey,paper])=>({paperKey,paper})),items};
+  }
+  const getMedia=async o=>hosted?(await api({action:'media',paperKey:o.paperKey,id:o.id,kind:o.kind})).media:await F.media(o.value);
+  function valid(o){
+    if(!o || !keyOk(o.paperKey) || !o.value || o.id!==o.value.id)return false;
+    const v=o.value;
+    if(o.kind==='note')return !!R.libraryNotes.validate([v]).length;
+    if(o.kind==='highlight')return R.libraryNotes.validHighlight(v);
+    if(o.kind==='writing')return W.validFav(v)&&v.paperKey===o.paperKey;
+    if(o.kind==='figure')return v.paperKey===o.paperKey && Array.isArray(v.tags) && Array.isArray(v.refs);
+    return o.kind==='tags' && o.id==='tags' && Array.isArray(v.tags) && v.tags.every(x=>typeof x==='string');
+  }
+  async function pushNew(local,known){
+    const fresh=local.items.filter(o=>!known.has(idOf(o))&&valid(o));
+    const plain=fresh.filter(o=>o.kind!=='figure');
+    await api({action:'merge',papers:local.papers,items:[]});
+    for(let i=0;i<plain.length;i+=50)await api({action:'merge',items:plain.slice(i,i+50)});
+    for(const o of fresh.filter(o=>o.kind==='figure')){
+      const media=Object.hasOwn(o,'media')?o.media:await F.media(o.value);
+      F.validate({entry:o.value,media});
+      await api({action:'merge',items:[{...o,media}]});
+    }
+  }
+  // Hydrate missing records for this paper only. Never clear local drafts or
+  // replace an existing note during startup or import.
+  async function restoreHere(local,remote){
+    const known=new Set(local.items.map(idOf));
+    const added=remote.items.filter(o=>o.paperKey===current && o.value && !known.has(idOf(o)) && valid(o));
+    const values=k=>added.filter(o=>o.kind===k).map(o=>o.value);
+    restoring=true;
+    try{R.libraryNotes.merge(values('note'),values('highlight'));
+      W.merge(values('writing'));
+    }finally{restoring=false}
+    for(const o of added.filter(o=>o.kind==='figure'))await F.merge([{entry:o.value,media:await getMedia(o)}]);
+  }
+  async function sync(){
+    if(hosted)await flush();
+    const local=await browserItems();
+    if(hosted){
+      let remote=await api({action:'list'});
+      await pushNew(local,new Set(remote.items.map(idOf)));
+      remote=await api({action:'list'});
+      await restoreHere(local,remote);
+      state=remote;
+    }else state=local;
+    if(failed){failed=false;delete launch.dataset.error;launch.title='';status.className='lib-meta';status.textContent=L('已刷新文献库。','Library refreshed.')}
+    if(dialog.open)refresh();
+  }
+  document.addEventListener('reader:saved',({detail:{key,previous,value}})=>{
+    if(!hosted || restoring || !Array.isArray(previous) || !Array.isArray(value))return;
+    const type=key===prefix+'favorites'?'writing':key.endsWith(':notes')?'note':'highlight';
+    const index=list=>new Map(list.map(v=>record(type==='writing'?v.paperKey:current,type,v)).map(o=>[idOf(o),o]));
+    const before=index(previous),after=index(value),changes=[];
+    for(const [id,o] of after)if(JSON.stringify(o)!==JSON.stringify(before.get(id)) && valid(o))changes.push(o);
+    for(const [id,o] of before)if(!after.has(id))changes.push({...o,value:null});
+    if(changes.length)track(changes);
+  });
+  document.addEventListener('reader:figure-saved',({detail:{entry}})=>{
+    const o=record(entry.paperKey,'figure',entry);
+    if(hosted)track([o]);
+  });
+  document.addEventListener('reader:figures-imported',()=>enqueue(sync));
+
+  function options(select,items,aria){
+    const old=select.value;
+    select.replaceChildren(...items.map(([value,name])=>new Option(name,value)));
+    if(items.some(([v])=>v===old))select.value=old;
+    select.setAttribute('aria-label',aria);
+  }
+  let rows=[],papers=new Map();
+  function refresh(){
+    papers=new Map(state.papers.map(p=>[p.paperKey,{...p,tags:[]}]));
+    for(const o of state.items)if(o.value && o.kind==='tags' && papers.has(o.paperKey))papers.get(o.paperKey).tags=o.value.tags;
+    rows=[...papers.values()].map(p=>({paperKey:p.paperKey,kind:'paper',value:p.paper}));
+    rows.push(...state.items.filter(o=>o.value && o.kind!=='tags' && papers.has(o.paperKey)));
+    for(const o of rows){
+      const p=papers.get(o.paperKey), v=o.value;
+      o.type=o.kind==='note' && v.kind==='review'?'review':o.kind==='writing' && v.kind==='paper'?'savedPaper':o.kind;
+      o.name=paperTitle(p.paper,o.paperKey);
+      o.anchor=v.sourceId||v.blockId||v.refs?.[0]||'';
+      o.tags=compact([...p.tags,...(v.tags||[]).map(t=>o.kind==='figure'?F.tag(t):W.tagName(t)),v.category&&F.category(v.category)]);
+      o.title=o.kind==='paper'?o.name:o.kind==='figure'?pick(v.title):o.name;
+      const byline=Array.isArray(p.paper.authors)?p.paper.authors.map(a=>typeof a==='string'?a:a?.name).filter(Boolean).join(', '):'';
+      const citation=[p.paper.venue,p.paper.year,p.paper.doi].filter(Boolean).join(' · ');
+      o.body=compact(o.kind==='paper'?[p.paper.title_zh,p.paper.title,byline,citation].filter(t=>t!==o.name):[v.note,v.text,v.textAlt,v.analysis,pick(v.caption),pick(v.design)]).join('\n');
+      o.search=[...info(p.paper),o.title,o.body,o.anchor,v.quote,v.category,...(v.tags||[]),...o.tags,labels()[o.type]].join(' ').toLowerCase();
+    }
+    const names=labels();
+    options(paper,[['',L('全部文献','All papers')],...[...papers.values()].map(p=>[p.paperKey,paperTitle(p.paper,p.paperKey)])],'文献 / Paper');
+    options(kind,[['',L('全部类型','All types')],...Object.entries(names).map(([k,n])=>[k,n+' · '+rows.filter(o=>o.type===k).length])],'类型 / Type');
+    options(tag,[['',L('全部标签与图型','Tags and chart types')],...compact(rows.flatMap(o=>o.tags)).sort().map(x=>[x,x])],'标签 / Tag');
+    options(group,[['paper',L('按文献分组','Group by paper')],['type',L('按类型分组','Group by type')]],'分组 / Group');
+    draw();
+  }
+  function card(o){
+    const c=el('article','lib-card'),p=papers.get(o.paperKey),v=o.value;
+    c.append(el('div','lib-kind',[labels()[o.type],...o.tags].join(' · ')));
+    if(group.value==='type'||o.kind==='figure')c.append(el('strong','',o.title));
+    if(o.kind==='figure'&&group.value==='type')c.append(el('p','lib-meta',o.name));
+    if(o.kind==='paper'){
+      const counts=new Map();
+      for(const r of rows)if(r.paperKey===o.paperKey&&r.kind!=='paper')counts.set(r.type,(counts.get(r.type)||0)+1);
+      if(counts.size)c.append(el('p','lib-meta',[...counts].map(([k,n])=>labels()[k]+' '+n).join(' · ')));
+    }
+    if(v.quote)c.append(el('p','lib-text lib-quote',v.quote));
+    if(o.body)c.append(el('div','lib-text',o.body));
+    if(o.kind==='figure'){
+      const d=el('details'),preview=el('div','lib-art');
+      d.append(el('summary','',L('查看收藏图表','View saved figure')),preview);
+      d.ontoggle=async()=>{if(!d.open||preview.childNodes.length)return;
+        try{preview.replaceChildren(F.visual(v,await getMedia(o)))}catch{preview.textContent=L('图像不可用，请导入图表备份。','Image unavailable. Import the figure backup.')}};
+      c.append(d);
+    }
+    const actions=el('div','lib-actions');
+    const anchor=typeof o.anchor==='string' && /^[A-Za-z][\w-]*$/.test(o.anchor)?o.anchor:'';
+    if(o.paperKey===current){
+      actions.append(button(anchor?L('回到原文 ','Go to ')+anchor:L('回到本文','Return'),()=>{dialog.close();if(anchor)R.goTo(anchor)}));
+    }else if(hosted&&p.open){
+      const link=el('a','chip-button',anchor?L('打开原文 ','Open at ')+anchor:L('打开阅读器','Open reader'));
+      link.href='/paper/'+o.paperKey+(anchor?'#source-'+anchor:'');link.target='_blank';link.rel='noopener';actions.append(link);
+    }else actions.append(el('small','lib-meta',L('用本机服务打开对应阅读器后可定位原文。','Register this reader locally to enable source links.')));
+    if(o.kind==='paper'){
+      actions.append(button(L('仅看这篇','Filter to paper'),()=>{paper.value=o.paperKey;kind.value=tag.value=q.value='';draw();body.scrollTop=0}));
+      const edit=button(L('编辑分类','Edit tags'),()=>{
+        const input=el('input');input.value=p.tags.join(', ');input.placeholder=L('如 导航，待复现','e.g. navigation, reproduce');input.maxLength=600;
+        const save=button(L('保存分类','Save tags'),()=>enqueue(async()=>{
+          const tags=compact(input.value.split(/[,，、;；]/).map(x=>x.trim()));
+          const item=record(o.paperKey,'tags',{id:'tags',tags});
+          if(hosted)await api({action:'edit',items:[item]});
+          else store.set(prefix+o.paperKey+':library-tags',tags);
+          await sync();
+        }));
+        edit.replaceWith(input,save);input.focus();
+      });actions.append(edit);
+      if(/^10\.\d{4,9}\/\S+$/i.test(p.paper.doi||'')){
+        const doi=el('a','chip-button','DOI');doi.href='https://doi.org/'+encodeURI(p.paper.doi);doi.target='_blank';doi.rel='noopener noreferrer';actions.append(doi);
+      }
+    }
+    c.append(actions);return c;
+  }
+  function draw(){
+    const words=q.value.trim().toLowerCase().split(/\s+/);
+    const hits=rows.filter(o=>(!paper.value||paper.value===o.paperKey)&&(!kind.value||kind.value===o.type)&&(!tag.value||o.tags.includes(tag.value))&&words.every(w=>o.search.includes(w)));
+    total.textContent=L('共 '+papers.size+' 篇文献 · 当前显示 '+hits.length+' 项',papers.size+' papers · '+hits.length+' matches');
+    grid.replaceChildren();const groups=new Map();
+    for(const o of hits){
+      const k=group.value==='type'?o.type:o.paperKey;
+      if(!groups.has(k)){
+        const section=el('div','lib-grid');groups.set(k,section);
+        grid.append(el('h3','',group.value==='type'?labels()[o.type]:o.name),section);
+      }
+      groups.get(k).append(card(o));
+    }
+    if(!hits.length)grid.append(el('p','lib-meta',L('没有匹配项。换个关键词或清除筛选。','No matches. Try another term or clear filters.')));
+  }
+
+  async function backup(){
+    await sync();
+    const items=[];
+    for(const o of state.items.filter(x=>x.value)){
+      const entry=record(o.paperKey,o.kind,o.value);
+      if(o.kind==='figure')entry.media=await getMedia(o);
+      items.push(entry);
+    }
+    const papers=state.papers.map(({paperKey,paper})=>({paperKey,paper}));
+    R.download('reader-library.json',JSON.stringify({format:'nature-reader-library',version:1,papers,items}),'application/json');
+    status.textContent=L('已导出索引、收藏和笔记。阅读网页请另存。','Exported index, saved items and notes. Keep reader HTML files separately.');
+  }
+  function unpack(b){
+    let items=[],papers=[];
+    if(b.format==='nature-reader-library' && b.version===1){items=b.items;papers=b.papers}
+    else if(b.format==='nature-browser-reader-notes' && [1,2].includes(b.version)){
+      for(const n of b.notes||[])items.push(record(b.paperKey,'note',n));
+      for(const h of b.highlights||[])items.push(record(b.paperKey,'highlight',h));
+    }else if(b.format==='nature-browser-reader-favorites' && b.version===1){
+      items=b.favorites.map(v=>record(v.paperKey,'writing',v));
+    }else if(b.format==='nature-figure-library' && b.version===1){
+      items=b.items.map(({entry,media})=>({...record(entry.paperKey,'figure',entry),media}));
+      papers=b.items.map(({entry})=>({paperKey:entry.paperKey,paper:entry.paper}));
+    }else throw Error('format');
+    if(!Array.isArray(items)||!items.every(valid)||!Array.isArray(papers)||!papers.every(p=>keyOk(p.paperKey)&&p.paper&&typeof p.paper==='object'))throw Error('invalid');
+    for(const o of items)if(o.kind==='figure')F.validate({entry:o.value,media:o.media});
+    return {items,papers};
+  }
+  async function importFile(input){
+    const incoming=unpack(JSON.parse(await input.text()));
+    await sync();
+    const known=new Set(state.items.map(idOf)), fresh=[];
+    for(const o of incoming.items)if(!known.has(idOf(o))){fresh.push(o);known.add(idOf(o))}
+    if(hosted){
+      await pushNew({papers:incoming.papers,items:fresh},new Set());
+    }else{
+      store.set(catalogKey,{...Object.fromEntries(incoming.papers.map(p=>[p.paperKey,p.paper])),...localInfo()});
+      W.merge(fresh.filter(o=>o.kind==='writing').map(o=>o.value));
+      await F.merge(fresh.filter(o=>o.kind==='figure').map(o=>({entry:o.value,media:o.media})));
+      await restoreHere(await browserItems(),{items:fresh.filter(o=>o.kind==='note'||o.kind==='highlight')});
+      for(const o of fresh){
+        const k=prefix+o.paperKey+':';
+        if(o.kind==='tags')store.set(k+'library-tags',o.value.tags);
+        else if(o.paperKey!==current && ['note','highlight'].includes(o.kind)){
+          const field=k+o.kind+'s';store.set(field,[...store.get(field,[]),o.value]);
+        }
+      }
+      if(!R.storageOk())throw Error('storage');
+    }
+    await sync();
+    status.textContent=L('已合并 '+fresh.length+' 项。保留已有记录，已删除项不会自动恢复。','Merged '+fresh.length+' items. Existing and deleted records were preserved.');
+  }
+  file.onchange=()=>{const f=file.files[0];file.value='';if(f)enqueue(async()=>{
+    try{await importFile(f)}catch{error(L('导入未完成。请检查备份格式、服务和存储空间。可重复导入，已有项会跳过。','Import incomplete. Check format, service and available storage. Existing items are skipped on retry.'))}
+  })};
+  for(const field of [q,paper,kind,tag,group])field.addEventListener('input',draw);
+  function open(){
+    title.textContent=L('文献库','Paper library');
+    q.placeholder=L('搜题名、作者、DOI、笔记、引文或标签','Search titles, authors, DOI, notes, quotes or tags');
+    q.setAttribute('aria-label',q.placeholder);
+    hint.textContent=hosted?L('本机共享。用同一文献库启动的阅读器可跨端口检索。只归档论文和阅读记录，问答与附件不入库。','Shared locally across readers using the same archive. Chat and attachments are excluded.'):
+      L('当前仅显示浏览器可读的记录。跨文件、端口或浏览器使用时，请用 serve_reader.py 启动本机文献库。','Browser records only. Start serve_reader.py to share an archive across files, ports or browsers.');
+    tools.replaceChildren(button(L('清除筛选','Clear filters'),()=>{q.value=paper.value=kind.value=tag.value='';draw()}),
+      button(L('刷新','Refresh'),()=>enqueue(sync)),button(L('导入备份','Import backup'),()=>file.click()),
+      button(L('导出文献库','Export library'),()=>enqueue(backup)),file);
+    if(!failed)status.textContent=L('可导入旧版笔记、图表、写法或整库 JSON。导入只补缺项。','Import notes, figures, writing or library JSON. Only missing items are added.');
+    dialog.showModal();q.focus();enqueue(sync);
+  }
+  launch.onclick=open;
+  window.addEventListener('hashchange',()=>{if(location.hash==='#library'&&!dialog.open)open()});
+  dialog.addEventListener('close',()=>{if(location.hash==='#library')history.replaceState(null,'',location.pathname+location.search)});
+  window.addEventListener('pageshow',e=>{if(hosted && e.persisted)enqueue(sync)});
+  if(hosted)enqueue(sync);
+  if(location.hash==='#library')open();
 })();
 </script>
   <script>/* Bibliography stays available offline. External links and Agent handoff require a click. */

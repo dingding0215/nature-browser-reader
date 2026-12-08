@@ -308,6 +308,11 @@
   document.addEventListener('reader:favorite-passage', event => favoritePassage(event.detail));
 
   /* ------------------------------------------------------------ drafts for imitation writing */
+  window.ReaderWriting = {validFav, tagName, merge(items) {
+    favorites.load();
+    const fresh = items.filter(validFav).filter(f => !favorites.list.some(old => old.id === f.id));
+    if (fresh.length) { favorites.list.push(...fresh); favorites.save(); refreshFavorites(); }
+  }};
   const draftKey = paperKey('drafts');
   let drafts = store.get(draftKey, {});
   if (!drafts || typeof drafts !== 'object' || Array.isArray(drafts)) drafts = {};

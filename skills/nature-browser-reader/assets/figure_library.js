@@ -364,6 +364,7 @@
       if (!confirm(L('移出这张图并删除它的收藏心得？论文原文会保留。','Remove this saved figure and its note? The paper will be kept.'))) return;
       try {
         await transaction(['items','pictures'],true,s => { s('items').delete(key); s('pictures').delete(key); });
+        libraryChange(f);
         await changed(L('已移出收藏','Removed'));
       } catch { fail(); }
     },'fg-remove'));
@@ -380,6 +381,7 @@
         const entry = {...f,category:chosen,tags:uniq([...selected,...split(extra.value).map(t => normalize(strengths,t))]),note:note.value.trim(),time:Date.now()};
         const image = await media;
         await transaction(['items','pictures'],true,s => { s('items').put(entry,key); s('pictures').put(image,key); });
+        libraryChange(entry);
         await changed(L('已保存到图表收藏库','Saved to the figure library'));
       } catch { fail(); submit.disabled = false; }
     };
@@ -449,6 +451,7 @@
       await load();
       changes?.postMessage('changed');
       const skipped = items.length - added;
+      document.dispatchEvent(new CustomEvent('reader:figures-imported'));
       status.textContent = L('导入 ' + added + ' 项，保留已有收藏，跳过重复 ' + skipped + ' 项。','Imported ' + added + '. Kept existing entries and skipped ' + skipped + ' duplicates.');
     } catch { status.textContent = L('导入失败。请检查图表备份文件和浏览器剩余空间。','Import failed. Check the backup and remaining storage.'); }
   }
@@ -474,5 +477,25 @@
     await load();
     openFromLink();
   }
+  function libraryChange(entry) {
+    document.dispatchEvent(new CustomEvent('reader:figure-saved',{detail:{entry}}));
+  }
+  if (reader) window.ReaderFigures = {
+    category, tag, validate, visual,
+    async list() { return (await transaction(['items'],false,s=>s('items').getAll())).result; },
+    async media(f) { return (await transaction(['pictures'],false,s=>s('pictures').get(keyFor(f)))).result; },
+    async merge(items) {
+      if (!items.length) return;
+      items.forEach(validate);
+      await transaction(['items','pictures'],true,s=>{
+        for (const {entry,media} of items) {
+          const key=keyFor(entry), req=s('items').getKey(key);
+          req.onsuccess=()=>{ if(req.result===undefined) { s('items').put(entry,key); s('pictures').put(media,key); } };
+        }
+      });
+      await load();
+      changes?.postMessage('changed');
+    }
+  };
   start();
 })();

@@ -96,7 +96,8 @@ def bilingual(texts, css_class=""):
         value = texts.get(language)
         if value:
             cls = f' class="{css_class}"' if css_class else ""
-            parts.append(f'<span{cls} data-content-lang="{language}" lang="{html_lang}">{escape(value)}</span>')
+            switch = f' data-content-lang="{language}"' if texts.get("en") and texts.get("zh") else ""
+            parts.append(f'<span{cls}{switch} lang="{html_lang}">{escape(value)}</span>')
     return "".join(parts)
 
 
@@ -358,11 +359,16 @@ def render_block(block, glossary, figures, equations, references):
     if kind == "equation":
         return render_equation(block, equations)
     original = references.annotate(block["original_text"], block_id, glossary, True) or ui("这段原文没有提取到。", "The original text of this passage is missing.")
-    translation = references.annotate(block["translation"], block_id, glossary, False) or ui("这段还没有译文。", "No translation for this passage yet.")
+    translation = references.annotate(block["translation"], block_id, glossary, False)
     page = block.get("page") or ""
     css = {"heading": "source-heading", "caption": "source-caption", "table": "source-table",
            "table_row": "source-table", "note": "source-note"}.get(kind, "source-paragraph")
-    if kind == "heading":
+    if not block["translation"] or not block["original_text"]:
+        outer, inner, css_name = ("h2", "span", "heading-row") if kind == "heading" else ("div", "div", "single-passage")
+        value = translation or original
+        body = (f'<{outer} class="{css_name}"><{inner} class="original" '
+                f'id="source-{block_id}" tabindex="-1">{value}</{inner}></{outer}>')
+    elif kind == "heading":
         body = (
             f'<h2 class="heading-row"><span class="original" id="source-{block_id}" tabindex="-1" data-content-lang="en" lang="en">{original}</span>'
             f'<span class="translation" id="translation-{block_id}" tabindex="-1" data-content-lang="zh" lang="zh-Hans">{translation}</span></h2>'
@@ -479,10 +485,10 @@ def render_close_read(guide, blocks, ordered, references):
         example = analogy(localized(record.get("analogy"), f"{context} analogy", optional=True))
         text = paragraph(body) or empty("这段没有单独讲解，可以选中原文点「提问」。", "No explanation for this passage. Select text and choose Ask.")
         excerpt = ""
-        if block["original_text"] and block.get("type") not in {"heading", "equation"}:
+        if (block["original_text"] or block["translation"]) and block.get("type") not in {"heading", "equation"}:
             short = label(block["translation"][:400], block["original_text"][:600])
             parts = "".join(
-                f'<span data-content-lang="{lang}" lang="{lang}">{references.annotate(text, block_id, None, lang == "en")}</span>'
+                f'<span data-content-lang="{lang if all(short.values()) else "both"}" lang="{lang}">{references.annotate(text, block_id, None, lang == "en")}</span>'
                 for lang, text in short.items() if text
             )
             excerpt = f'<div class="excerpt" title="点击展开 / Click to expand">{parts}</div>'
@@ -1162,7 +1168,21 @@ def render_reader(source_map, guide, source_root=None, shelf_url="", badge="PAPE
 
     identity = doi_value(paper).lower() or "\n".join([title, *(block["original_text"] for block in ordered)])
     references = References(source_map, guide, ordered, blocks)
+    # Keep the original for identity and bibliographic indexing. Only the template
+    # expects English first in paired passages. Legacy maps already use that order.
+    if source_map.get("source_language") == "zh":
+        for block in ordered:
+            if block.get("type") != "equation" and block["translation"] and block["original_text"]:
+                block["original_text"], block["translation"] = block["translation"], block["original_text"]
     source_html = "\n".join(render_block(block, glossary, figures, equations, references) for block in ordered)
+    passages = [b for b in ordered if b.get("type", "paragraph") == "paragraph" and (b["original_text"] or b["translation"])]
+    paired = sum(bool(b["original_text"] and b["translation"]) for b in passages)
+    coverage = ""
+    if paired < len(passages):
+        coverage = '<p class="paper-affil">' + ui(
+            f'正文有 {paired}/{len(passages)} 段中英对照。其余段落保留原文，可选中文字点「翻译」。',
+            f'{paired}/{len(passages)} body passages have parallel text. Other passages keep the original. Select text and choose Translate.'
+        ) + '</p>'
     visuals, gallery = render_visuals(guide, blocks, ordered, figures)
     reader_data = {
         "gallery": gallery,
@@ -1200,7 +1220,7 @@ def render_reader(source_map, guide, source_root=None, shelf_url="", badge="PAPE
         "SHELF_LINK": shelf,
         "BADGE": escape(badge),
         "TOPBAR_TITLE": topbar_title,
-        "PAPER_HEAD": render_paper_head(paper, guide, blocks),
+        "PAPER_HEAD": render_paper_head(paper, guide, blocks) + coverage,
         "SOURCE_BLOCKS": source_html,
         "TOC": render_toc(ordered, figures, blocks, {k: field(v, "equation_number") for k, v in equations.items()}),
         "OVERVIEW": render_overview(guide, blocks, ordered, glossary),
@@ -1208,6 +1228,8 @@ def render_reader(source_map, guide, source_root=None, shelf_url="", badge="PAPE
         "VISUALS": visuals,
         "CHART_STYLE": TEMPLATE.with_name("charts.css").read_text(encoding="utf-8"),
         "GALLERY_STYLE": TEMPLATE.with_name("figure_library.css").read_text(encoding="utf-8"),
+        "LIBRARY_STYLE": TEMPLATE.with_name("library.css").read_text(encoding="utf-8"),
+        "LIBRARY_SCRIPT": TEMPLATE.with_name("library.js").read_text(encoding="utf-8").replace("</script", "<\\/script"),
         "REF_STYLE": TEMPLATE.with_name("reader_references.css").read_text(encoding="utf-8"),
         "EXPORT_STYLE": TEMPLATE.with_name("citation_export.css").read_text(encoding="utf-8"),
         "FORMAT_SCRIPT": TEMPLATE.with_name("citation_formats.js").read_text(encoding="utf-8").replace("</script", "<\\/script"),

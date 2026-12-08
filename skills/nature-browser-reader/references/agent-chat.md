@@ -10,6 +10,18 @@ python scripts/serve_reader.py --reader "reader.html"
 
 服务会列出找到的 Codex CLI 和 Claude Code，以及已配置的模型。用右栏「边读边问」选择。可用 `--default local` 等参数指定初始选项。没有对应账号时不会自动转发到其他模型。直接双击 HTML 仍可离线阅读，在线问答需要本机服务。云端 Agent 或 Cowork 如无法持续监听读者电脑的端口，可先交付 HTML，再在读者电脑上启动此服务。
 
+## 划线翻译
+
+在正文选中文字或点已经保存的高亮，点「翻译」。第一次选择模型和中英方向后再发送。本页后续划线翻译沿用该模型，根据选文自动判断方向，可随时改选、重译、停止和复制。只发送所选文字与翻译方向，不附文献标题、聊天记录、笔记或文件，不写进聊天历史。每次最多 6000 个字符。离线打开网页时可查看已有整段对照，未预译的句子需要本机服务。
+
+可独立推荐轻量翻译模型。下例需要当前账号支持所填的型号和强度，实际按用户确认的选择替换。启动参数只设置本次服务的首选项，保留其他已配置入口，不改变问答或全局默认值。
+
+```sh
+python scripts/serve_reader.py --reader reader.html --translation-provider codex --translation-model gpt-6-luna --translation-effort low
+python scripts/serve_reader.py --reader reader.html --translation-provider claude-code --translation-model sonnet --translation-effort low
+```
+
+API 或本地模型使用下表环境变量与 `--translation-provider`，CLI 的型号和档位参数仅适用于 Codex 或 Claude Code。若服务没有配置模型，仍可用[文献库](library.md)。
 ## 模型接入
 
 - **Codex**（`codex`）需要登录 Codex CLI，运行 `codex login status` 检查。支持 `--codex` 指定可执行文件。

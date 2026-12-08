@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {checkChat} from './chat_browser.mjs';
+import {checkLibrary} from './library_browser.mjs';
 import {checkMath} from './math_browser.mjs';
 import { tmpdir } from 'node:os';
 import { once } from 'node:events';
@@ -226,6 +227,7 @@ try {
   await wait('document.querySelector(".fg-status").textContent.includes("Import failed")');await count(4);
   await imp('');await wait('document.querySelector(".fg-status").textContent.includes("Imported 1")');await count(5);
   console.log('Mobile English dark mode, remove, backup, safe restore and duplicate handling passed.');
+  await checkLibrary({root,scratch,go,click,fill,wait,evaluate,size,call});
   await checkChat({root,scratch,go,click,fill,wait,evaluate,size,call});
   assert.deepEqual(errors,[]);
 } finally {

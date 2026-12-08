@@ -111,6 +111,8 @@ with make_server(Path('demo/reader.html'),0,{'vision':Model('Vision',echo),'text
       await writeFile(process.env.READER_TEST_SCREENSHOT,Buffer.from(shot.data,'base64'));
     }
     await fill('#agent-question','math');
+    // Let the mobile sheet finish sliding in before dispatching pointer coordinates.
+    await evaluate('Promise.all(document.getAnimations().filter(a=>a.effect?.getTiming().iterations!==Infinity).map(a=>a.finished.catch(()=>{})))');
     await click('#agent-send');
     await wait('!!document.querySelector(".agent-message:last-child .katex math")');
     assert.equal(await evaluate('document.querySelector(".agent-message:last-child a").hash'),'#source-S007');

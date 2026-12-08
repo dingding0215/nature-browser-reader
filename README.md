@@ -1,12 +1,14 @@
 # Nature Browser Reader
 
-把论文做成可在浏览器里打开的双语阅读器。左侧是原文与译文，右侧的导览、精读、图表和审稿要点都能跳到对应的原文。
+把论文做成可在浏览器里打开的阅读器。左侧保留原文，可选全文翻译、指定章节翻译或随读随译。右侧导览、精读、图表和审稿要点都能跳回原文。顶部文献库可以跨论文查找收藏和笔记。
 
-An interactive Chinese–English paper reader with a source-linked guide, close reading, charts, and browser-local notes.
+A browser-based paper reader with optional Chinese–English translation, source-linked explanations, and a shared local library for papers, figures, and notes.
 
 ## 下载与安装
 
-| 想做什么 | 下载最新版 | 打开方式 |
+要试用主分支里的文献库、划线翻译和模型分工，可[下载主分支源码 ZIP](https://github.com/dingding0215/nature-browser-reader/archive/refs/heads/main.zip)。解压后打开 `demo/index.html` 即可试读。安装时将 `skills/nature-browser-reader/` 放入下方列出的本地技能目录。
+
+| 想做什么 | 下载已发布版本 | 打开方式 |
 | --- | --- | --- |
 | 直接安装 Skill | [安装包 · Skill ZIP](https://github.com/dingding0215/nature-browser-reader/releases/latest/download/nature-browser-reader.zip) | Claude / Cowork 可直接上传 ZIP。Codex 等本地 Agent 解压后，将整个 `nature-browser-reader` 文件夹放入对应的技能目录。 |
 | 先看示例，或一次下载全部文件 | [完整版 · Skill + Demo](https://github.com/dingding0215/nature-browser-reader/releases/latest/download/nature-browser-reader-with-demo.zip) | 解压后双击 `demo/index.html`。完整版也包含可单独上传的 Skill ZIP。 |
@@ -21,6 +23,26 @@ An interactive Chinese–English paper reader with a source-linked guide, close 
 
 导览和逐段精读默认面向第一次接触这个领域的读者。先用常用词讲清动机和做法，再给专业词，并用一个能对回原文的生活场景解释机制。
 
+## 先选模型和翻译范围
+
+说明阅读用途，例如「我要复现这篇论文，优先看方法和图表」。Skill 会先列出各环节的推荐模型、推理强度、备选档位和翻译范围，等你决定。可选推荐分工、单模型或自定义组合。若已明确授权自动选择，可直接执行。
+
+- Codex 可按任务考虑 Luna、Sol、Terra、Astra。Claude 可考虑 Haiku、Sonnet、Opus、Fable。实际分派取决于当前账号、宿主和权限。无法切换时会说明可行选项。
+- 正文可以不预翻、只翻重点或全文翻译。普通段落可交给轻量模型低强度分批完成，已有译文会保留。详见[模型选择和批量翻译](skills/nature-browser-reader/references/reading-plan.md)。
+- 选中文字或点已有高亮，在浮动工具栏点「翻译」。首次确认模型后，本页可以直接翻译下一处。支持中英互译和复制，独立于聊天。即时翻译需要本机服务，离线可查看已存整段对照。
+
+## 本机文献库
+
+点顶部「文献库」，可按论文或类型浏览，按题名、作者、DOI、标签、笔记和摘录搜索。收藏的图表可以展开查看，笔记、审稿意见、划线和写法收藏可以定位到来源。给论文添加「待复现」「组会」等标签，便于组合筛选。
+
+新版服务把指定阅读器和阅读记录存入 `~/.nature-browser-reader/library/`。同一台电脑上的多个端口可以共用。仅使用本机文献库时运行下列命令，无需模型。需要翻译或问答时去掉 `--library-only`。
+
+```sh
+python skills/nature-browser-reader/scripts/serve_reader.py --reader demo/reader.html --library-only
+```
+
+旧网页先重新生成。其他浏览器或端口里的旧笔记、图表和写法收藏，可以分别导出 JSON 后在文献库导入。详见[归档与备份](skills/nature-browser-reader/references/library.md)。
+
 ## 边读边问，可以带图片和文件
 
 选中原文点「提问」，粘贴截图、拖入文件或点「添加附件」。例如，选中论文里讨论误差的段落，附上自己的实验图和一份 CSV，问「我的数据在哪个区间和文中的趋势不一致？请分别标出原文段落和数据行。」
@@ -29,7 +51,7 @@ PDF 可以选页，读图表和扫描件时勾选「按图片读」。也支持 
 
 问答可使用 Codex CLI、Claude Code、Claude API、Gemini、DeepSeek、OpenAI 或本地兼容接口。下拉框只显示本机服务已发现或已配置的选项。看图需要视觉模型。配置、附件限制和数据去向见[边读边问](skills/nature-browser-reader/references/agent-chat.md)。
 
-顶部可切换双语、中文和英文，以及象牙、羊皮和暗夜主题。支持全文搜索、划线、按段落记笔记和记录审稿意见。阅读进度和笔记保存在当前浏览器，笔记可导出为 Markdown 或备份为 JSON。
+顶部可切换双语、中文和英文，以及象牙、羊皮和暗夜主题。支持全文搜索、划线、按段落记笔记和记录审稿意见。阅读进度保存在当前浏览器。通过本机服务阅读时，笔记也会写入文献库。直接双击 HTML 时，笔记保存在当前浏览器。笔记支持导出 Markdown 或备份为 JSON。
 
 ## 一键复制和导出引用
 
@@ -58,7 +80,7 @@ PDF 可以选页，读图表和扫描件时勾选「按图片读」。也支持 
 
 在正文、大图或图集点「收藏图表」，选图型或新建分类，勾选配色、多图排版、标注等亮点，也可以写自己的标签和绘图心得。在书架或阅读器打开「图表收藏」，按分类、亮点和来源筛选，或直接搜论文、图注和心得。点「回到原文」可定位到对应段落。
 
-收藏和图像保存在浏览器的 IndexedDB 中。同一浏览器、同一存储范围内的论文共享收藏。部分浏览器会隔离本地文件，离线文件和本地问答地址也可能分开存储。换设备、换端口或清理浏览器前，点「备份收藏」保存 JSON，再在新页面「导入收藏」。导入会保留已有的同一条收藏。备份包含图像和心得，分享前请检查内容和图片授权。重新打开相应阅读器或书架可恢复本地出处链接。
+通过本机服务收藏的图表和心得也会进入本机文献库，同一库里的不同论文和端口都能查到。直接双击 HTML 时，图表保存在浏览器的 IndexedDB 中，部分浏览器会隔离不同文件的收藏。离线使用时，换设备或清理浏览器前，点「备份收藏」保存 JSON，可在新版文献库中导入。备份包含图像和心得，分享前请检查内容和图片授权。
 
 已有旧版网页时，用原来的输入重新生成阅读器和书架。图型与双语绘图讲解的写法见[导览数据格式](skills/nature-browser-reader/references/guide-format.md)。
 
@@ -82,7 +104,7 @@ PDF 可以选页，读图表和扫描件时勾选「按图片读」。也支持 
 | Cursor | 项目的 `.cursor/skills/` |
 | VS Code Copilot | 项目的 `.github/skills/` |
 
-生成网页需要 Agent 能读写文件并运行 Python。附上论文，请它「用 nature-browser-reader 把这篇论文做成双语阅读器，保留原图、参考文献和逐段讲解」。Skill 已包含[独立导入脚本](skills/nature-browser-reader/references/import.md)，无需另装 nature-reader。PDF 提取需要 PyMuPDF。导入后由当前 Agent 核对版面、整理图表、翻译正文并撰写导览。也可复用已有的 `source_map.json` 和按[数据格式](skills/nature-browser-reader/references/guide-format.md)写好的 `guide.json`。
+生成网页需要 Agent 能读写文件并运行 Python。附上论文，请它「用 nature-browser-reader 把这篇论文做成双语阅读器，保留原图、参考文献和逐段讲解」。Skill 已包含[独立导入脚本](skills/nature-browser-reader/references/import.md)，无需另装 nature-reader。PDF 提取需要 PyMuPDF。导入后按已确认的分工核对版面、整理图表、翻译所选范围并撰写导览。也可复用已有的 `source_map.json` 和按[数据格式](skills/nature-browser-reader/references/guide-format.md)写好的 `guide.json`。
 
 ```sh
 python -m pip install "pymupdf>=1.24"
