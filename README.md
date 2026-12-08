@@ -4,9 +4,20 @@
 
 An interactive Chinese–English paper reader with a source-linked guide, close reading, charts, and browser-local notes.
 
+## 下载与安装
+
+| 想做什么 | 下载最新版 | 打开方式 |
+| --- | --- | --- |
+| 直接安装 Skill | [安装包 · Skill ZIP](https://github.com/dingding0215/nature-browser-reader/releases/latest/download/nature-browser-reader.zip) | Claude / Cowork 可直接上传 ZIP。Codex 等本地 Agent 解压后，将整个 `nature-browser-reader` 文件夹放入对应的技能目录。 |
+| 先看示例，或一次下载全部文件 | [完整版 · Skill + Demo](https://github.com/dingding0215/nature-browser-reader/releases/latest/download/nature-browser-reader-with-demo.zip) | 解压后双击 `demo/index.html`。完整版也包含可单独上传的 Skill ZIP。 |
+
+[查看版本说明和文件校验值](https://github.com/dingding0215/nature-browser-reader/releases/latest) · [各 Agent 安装位置](#用在自己的论文上)
+
+离线试读只需要浏览器。生成新论文阅读器需要能读写文件、运行 Python 的 Agent。边读边问需要另行启动本机服务。
+
 ## 试用
 
-下载或克隆此仓库，用浏览器直接打开 `demo/index.html`。书架里有一篇虚构的水下机器人案例。示例包含双语导览、现实情境类比、图表、公式和审稿要点。
+用浏览器打开完整版或仓库中的 `demo/index.html`。书架里有一篇虚构的水下机器人案例。示例包含双语导览、现实情境类比、图表、公式和审稿要点。
 
 导览和逐段精读默认面向第一次接触这个领域的读者。先用常用词讲清动机和做法，再给专业词，并用一个能对回原文的生活场景解释机制。
 
