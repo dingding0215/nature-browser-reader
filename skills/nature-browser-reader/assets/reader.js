@@ -112,6 +112,8 @@
   const tabs = $$('[role="tab"][data-panel]');
   let activeTab = 'overview';
   function selectTab(target, focus = false) {
+    const previous = activeTab;
+    const scrolled = isSplit() ? guide.scrollTop : $('.guide-inner').scrollTop;
     activeTab = target;
     $('#agent-open').setAttribute('aria-pressed', String(target === 'agent'));
     for (const tab of tabs) {
@@ -130,6 +132,7 @@
     }
     if (!isSplit()) root.classList.add('sheet-open');
     if (target === 'close' && settings.follow) showClose(spyBlock, false);
+    document.dispatchEvent(new CustomEvent('reader:panel', { detail: { target, previous, scrolled } }));
   }
   const closeSheet = () => root.classList.remove('sheet-open');
   $$('[data-close-sheet]').forEach(button => button.addEventListener('click', closeSheet));
@@ -278,7 +281,9 @@
     saveSettings();
     if (settings.follow) showClose(spyBlock, false);
   });
-  $$('.excerpt').forEach(excerpt => excerpt.addEventListener('click', () => excerpt.classList.toggle('expanded')));
+  $$('.excerpt').forEach(excerpt => excerpt.addEventListener('click', event => {
+    if (!event.target.closest('.ref-marker')) excerpt.classList.toggle('expanded');
+  }));
 
   /* ------------------------------------------------------------ scroll spy, progress, position */
   const progressBar = $('#progress-bar');
@@ -414,7 +419,7 @@
     }
   }
   document.addEventListener('pointerdown', event => {
-    if (!event.target.closest('.menu, #more-toggle, #cite-toggle')) closeMenus();
+    if (!event.target.closest('.menu, #more-toggle')) closeMenus();
     if (!event.target.closest('.popover, mark.hl')) hidePopovers();
     if (!event.target.closest('.term, .term-tip')) termTip.hidden = true;
   });
@@ -444,66 +449,9 @@
   $$('dialog').forEach(dialog => dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); }));
 
   /* ------------------------------------------------------------ citations */
-  const citeToggle = $('#cite-toggle');
-  const citeMenu = $('#cite-menu');
-  citeToggle?.addEventListener('click', () => { closeMenus(citeMenu); toggleMenu(citeToggle, citeMenu); });
-  const PARTICLES = new Set(['de', 'da', 'del', 'della', 'der', 'di', 'do', 'dos', 'du', 'la', 'le', 'van', 'von', 'den', 'ter', 'bin', 'al']);
-
-  function parseName(full) {
-    const name = full.trim();
-    if (/[㐀-鿿]/.test(name)) return { cjk: name };
-    if (name.includes(',')) {
-      const [last, first] = name.split(',', 2).map(part => part.trim());
-      return { last, first: first.split(/\s+/).filter(Boolean) };
-    }
-    const tokens = name.split(/\s+/);
-    let cut = tokens.length - 1;
-    while (cut > 1 && PARTICLES.has(tokens[cut - 1].toLowerCase())) cut -= 1;
-    return { last: tokens.slice(cut).join(' '), first: tokens.slice(0, cut) };
-  }
-
-  const initials = (first, dotted) => first.map(part => part.split('-').map(piece => piece[0]?.toUpperCase() + (dotted ? '.' : '')).join(dotted ? '-' : ' ')).join(' ');
-
   function citation(style) {
-    const paper = data.paper;
-    const names = paper.authors.map(parseName);
-    const pages = paper.pages || '';
-    const doi = paper.doi;
-    const title = paper.title || paper.title_zh;
-    if (style === 'gb') {
-      const people = names.slice(0, 3).map(name => name.cjk ?? `${name.last.toUpperCase()} ${initials(name.first, false)}`.trim());
-      const cjk = names.some(name => name.cjk);
-      const authors = people.join(', ') + (names.length > 3 ? (cjk ? ', 等' : ', et al') : '');
-      const volume = paper.volume ? `, ${paper.volume}${paper.issue ? `(${paper.issue})` : ''}` : '';
-      const pageText = pages ? `: ${pages.replace(/[–—]/g, '-')}` : '';
-      return `${authors ? `${authors}. ` : ''}${title}[J]. ${paper.venue || ''}, ${paper.year || ''}${volume}${pageText}.${doi ? ` DOI:${doi}.` : ''}`.replace(/, ,/g, ',');
-    }
-    if (style === 'apa') {
-      const people = names.map(name => name.cjk ?? `${name.last}, ${initials(name.first, true)}`);
-      let authors = people.join(', ');
-      if (people.length === 2) authors = `${people[0]}, & ${people[1]}`;
-      else if (people.length > 2 && people.length <= 20) authors = `${people.slice(0, -1).join(', ')}, & ${people.at(-1)}`;
-      else if (people.length > 20) authors = `${people.slice(0, 19).join(', ')}, . . . ${people.at(-1)}`;
-      const volume = paper.volume ? `, ${paper.volume}${paper.issue ? `(${paper.issue})` : ''}` : '';
-      return `${authors} (${paper.year || 'n.d.'}). ${title}. ${paper.venue || ''}${volume}${pages ? `, ${pages}` : ''}.${doi ? ` https://doi.org/${doi}` : ''}`;
-    }
-    const first = names[0];
-    const surname = (first?.last || first?.cjk || 'paper').normalize('NFD').replace(/[^A-Za-z]/g, '').toLowerCase() || 'paper';
-    const word = (title.match(/[A-Za-z]{4,}/) || ['paper'])[0].toLowerCase();
-    const fields = [
-      ['title', `{${title}}`],
-      ['author', names.map(name => name.cjk ?? `${name.last}, ${name.first.join(' ')}`).join(' and ')],
-      ['journal', paper.venue], ['year', paper.year], ['volume', paper.volume], ['number', paper.issue],
-      ['pages', pages.replace(/[–—-]+/g, '--')], ['doi', doi],
-    ].filter(([, value]) => value);
-    return `@article{${surname}${paper.year || ''}${word},\n${fields.map(([key, value]) => `  ${key} = {${value}}`).join(',\n')}\n}`;
+    return window.CitationFormats.format([data.paper],style).text;
   }
-  citeMenu?.addEventListener('click', event => {
-    const button = event.target.closest('[data-cite]');
-    if (!button) return;
-    closeMenus();
-    copyText(citation(button.dataset.cite), L(`${button.textContent} 格式的引用已复制`, `${button.textContent} citation copied`));
-  });
 
   /* ------------------------------------------------------------ contents drawer */
   const tocToggle = $('#toc-toggle');
@@ -838,6 +786,7 @@
 
   reading.addEventListener('click', event => {
     const mark = event.target.closest('mark.hl');
+    if (event.target.closest('.ref-marker')) return;
     if (!mark || !getSelection().isCollapsed) return;
     activeMark = mark.dataset.hl;
     selectionPop.hidden = true;
@@ -1380,7 +1329,7 @@
   /* ------------------------------------------------------------ shared API for reader_study.js */
   window.NatureReader = Object.freeze({
     data, blocks, order, orderIndex, sections, store, paperKey, node, uiSpan, L, sourceLabel, plainText,
-    selectTab, goTo, showToast, copyText, download, citation, citeShort, askAbout, isSplit, agentHosted,
+    selectTab, closeSheet, setFocus, goTo, showToast, copyText, download, citation, citeShort, askAbout, isSplit, agentHosted,
     language: () => language,
     currentBlock: () => selectedBlock ?? spyBlock,
     storageOk: () => storageAvailable,

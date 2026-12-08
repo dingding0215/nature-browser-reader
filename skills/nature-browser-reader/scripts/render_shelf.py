@@ -31,7 +31,8 @@ main { display:grid; grid-template-columns:repeat(auto-fill,minmax(250px,1fr)); 
 .title { margin-top:14px; font:600 1.22rem/1.28 var(--serif); letter-spacing:-.005em; } .zh { margin-top:8px; color:var(--muted); font-size:.88rem; line-height:1.55; }
 .authors { margin-top:12px; color:var(--faint); font-size:.78rem; }
 .meta { display:grid; gap:6px; margin-top:auto; padding-top:18px; font-size:.76rem; color:var(--muted); }
-.bar { height:4px; border-radius:4px; background:var(--line); overflow:hidden; } .bar span { display:block; height:100%; background:var(--accent); }
+.book[hidden] { display:none; }
+.book .bar { height:4px; border-radius:4px; background:var(--line); overflow:hidden; } .book .bar span { display:block; height:100%; background:var(--accent); }
 .empty { color:var(--muted); grid-column:1/-1; text-align:center; padding:48px; border:1px dashed var(--line2); border-radius:16px; }
 .favs { max-width:1160px; margin:auto; padding:8px clamp(16px,4vw,40px) 64px; }
 .favs h2 { margin:16px 0 4px; font:600 1.5rem/1.2 var(--serif); } .favs > p { margin:0 0 8px; color:var(--muted); font-size:.86rem; }
@@ -117,6 +118,9 @@ def scan(folder, output):
 
 
 def render(books, title):
+    assets = Path(__file__).resolve().parents[1] / "assets"
+    styles = "".join((assets / name).read_text(encoding="utf-8") for name in ("charts.css", "figure_library.css"))
+    gallery = (assets / "figure_library.js").read_text(encoding="utf-8").replace("</script", "<\\/script")
     cards = []
     for book in books:
         heading = book.get("title") or book.get("title_zh") or book["href"]
@@ -136,12 +140,12 @@ def render(books, title):
     return (
         '<!doctype html><html lang="zh-Hans"><head><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width, initial-scale=1">'
-        f'<title>{escape(title)}</title><style>{STYLE}</style></head><body>'
+        f'<title>{escape(title)}</title><style>{STYLE}{styles}</style></head><body>'
         f'<header><div><span class="badge">PAPER READER</span><h1>{escape(title)}</h1><p class="count">{len(books)} 篇论文</p></div>'
-        '<div class="tools"><input id="q" type="search" placeholder="找标题、作者或期刊">'
+        '<div class="tools"><button type="button" id="figure-library-open" class="fg-primary">图表收藏</button><input id="q" type="search" placeholder="找标题、作者或期刊">'
         '<select id="sort"><option value="title">按标题排</option><option value="year">最新的在前</option>'
         '<option value="progress">读得多的在前</option></select></div></header>'
-        f'<main>{body}</main><section class="favs" id="favs"></section><script>{SCRIPT}</script></body></html>'
+        f'<main>{body}</main><section class="favs" id="favs"></section><script>{SCRIPT}</script><script>{gallery}</script></body></html>'
     )
 
 

@@ -35,8 +35,8 @@
       "page": 1,
       "type": "paragraph",
       "order": 2,
-      "original_text": "This example follows a remotely operated vehicle (ROV) on a hypothetical survey. A Doppler velocity log (DVL) estimates vehicle velocity relative to the seafloor from returned acoustic signals. When the instrument loses bottom lock, the navigation system can still propagate its estimate using inertial measurements. This example uses no data from a real deployment.",
-      "translation": "本文以一次假想巡检中的遥控水下机器人（ROV）为例。多普勒测速仪（DVL）根据声学回波估计机器人相对海底的速度。测速仪失去底锁后，导航系统仍可利用惯性测量继续推算。示例未使用实际作业数据。"
+      "original_text": "This example follows a remotely operated vehicle (ROV) on a hypothetical survey. A Doppler velocity log (DVL) estimates vehicle velocity relative to the seafloor from returned acoustic signals. When the instrument loses bottom lock, the navigation system can still propagate its estimate using inertial measurements [1]. This example uses no data from a real deployment. For broader context on underwater localisation, see the two reviews [1–2]. A Chinese-language review covers the same topic [3].",
+      "translation": "本文以一次假想巡检中的遥控水下机器人（ROV）为例。多普勒测速仪（DVL）根据声学回波估计机器人相对海底的速度。测速仪失去底锁后，导航系统仍可利用惯性测量继续推算 [1]。示例未使用实际作业数据。想了解其他水下定位方法，可以对照阅读两篇综述 [1–2]。中文综述可参阅文献 [3]。"
     },
     {
       "id": "S003",
@@ -51,8 +51,8 @@
       "page": 1,
       "type": "paragraph",
       "order": 4,
-      "original_text": "The estimator continues to produce position and velocity during the gap. An operator can still follow the vehicle's motion, but each displayed value carries a source label. A velocity can come from a recent Doppler update or from inertial propagation alone. That label makes it possible to interpret a smooth-looking trajectory after the survey.",
-      "translation": "观测中断期间，估计器仍会输出位置和速度，操作员也能继续跟踪机器人运动。界面为各项输出标明来源。速度可能利用了近期的多普勒更新，也可能只来自惯性推算。巡检结束后，即使轨迹看起来很平滑，操作员也可据此判断每段轨迹用到了什么信息。"
+      "original_text": "The estimator continues to produce position and velocity during the gap. An operator can still follow the vehicle's motion, but each displayed value carries a source label. A velocity can come from a recent Doppler update or from inertial propagation alone. That label makes it possible to interpret a smooth-looking trajectory after the survey. The distinction also matters when comparing passive and active localisation [2].",
+      "translation": "观测中断期间，估计器仍会输出位置和速度，操作员也能继续跟踪机器人运动。界面为各项输出标明来源。速度可能利用了近期的多普勒更新，也可能只来自惯性推算。巡检结束后，即使轨迹看起来很平滑，操作员也可据此判断每段轨迹用到了什么信息。比较被动定位和主动定位时，也要看清位置估计用到了哪些观测 [2]。"
     },
     {
       "id": "S005",
@@ -67,8 +67,8 @@
       "page": 2,
       "type": "paragraph",
       "order": 6,
-      "original_text": "With bottom lock, the estimator compares each available DVL measurement with the predicted velocity. When the measurement is valid, that comparison helps update the state estimate. When the measurement is missing, the update is skipped and propagation continues using the inertial measurements. Inertial errors then have more room to accumulate until another observation is accepted.",
-      "translation": "测速仪保持底锁时，估计器对比 DVL 测得的速度和预测速度。观测有效时，估计器利用两者的差异更新状态估计。观测缺失时，估计器跳过这次更新，继续利用惯性测量推算。在接纳下一次观测之前，惯性误差更容易累积。"
+      "original_text": "With bottom lock, the estimator compares each available DVL measurement with the predicted velocity. When the measurement is valid, that comparison helps update the state estimate. When the measurement is missing, the update is skipped and propagation continues using the inertial measurements. Inertial errors then have more room to accumulate until another observation is accepted [1].",
+      "translation": "测速仪保持底锁时，估计器对比 DVL 测得的速度和预测速度。观测有效时，估计器利用两者的差异更新状态估计。观测缺失时，估计器跳过这次更新，继续利用惯性测量推算。在接纳下一次观测之前，惯性误差更容易累积 [1]。"
     },
     {
       "id": "S007",
@@ -141,6 +141,38 @@
       "order": 15,
       "original_text": "Table 2. Hypothetical time budget of the three scenarios. Inertial-only time: 12 s, 18 s and 25 s. Waiting time after bottom lock returns: 0 s, 3 s and not available. Each run lasts 120 s in total, of which Doppler-aided time is 108 s, 99 s and 95 s. These values are hypothetical.",
       "translation": "表 2. 三种情境的假想时间构成。仅惯性推算时长分别为 12 秒、18 秒和 25 秒；重新底锁后的等待时间为 0 秒、3 秒和缺失。每次记录共 120 秒，其中有多普勒辅助的时长分别为 108 秒、99 秒和 95 秒。数值仅供演示。"
+    },
+    {
+      "id": "H015",
+      "page": 3,
+      "type": "heading",
+      "order": 16,
+      "original_text": "References",
+      "translation": "参考文献"
+    },
+    {
+      "id": "R001",
+      "page": 3,
+      "type": "reference",
+      "order": 17,
+      "original_text": "[1] Paull L, Saeedi S, Seto M, Li H. AUV Navigation and Localization: A Review. IEEE Journal of Oceanic Engineering. 2014, 39(1), 131–149. doi:10.1109/JOE.2013.2278891",
+      "translation": "[1] Paull 等，水下自主航行器的导航与定位综述，2014 年。"
+    },
+    {
+      "id": "R002",
+      "page": 3,
+      "type": "reference",
+      "order": 18,
+      "original_text": "[2] Maurelli F, Krupiński S, Xiang X, Petillot Y. AUV localisation: a review of passive and active techniques. International Journal of Intelligent Robotics and Applications. 2022, 6, 246–269. doi:10.1007/s41315-021-00215-x",
+      "translation": "[2] Maurelli 等，水下自主航行器的被动与主动定位技术综述，2022 年。"
+    },
+    {
+      "id": "R003",
+      "page": 3,
+      "type": "reference",
+      "order": 19,
+      "original_text": "[3] 黄玉龙, 张勇刚, 赵玉新. 自主水下航行器导航方法综述[J]. 水下无人系统学报, 2019, 27(3): 232–253. doi:10.11993/j.issn.2096-3920.2019.03.002",
+      "translation": "[3] 黄玉龙等，自主水下航行器导航方法综述，2019 年。"
     }
   ],
   "pages": [
@@ -171,7 +203,11 @@
         "S011",
         "S012",
         "S013",
-        "S014"
+        "S014",
+        "H015",
+        "R001",
+        "R002",
+        "R003"
       ]
     }
   ],

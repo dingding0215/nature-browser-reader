@@ -264,7 +264,242 @@
       }
     }
   },
+  "references": [
+    {
+      "number": 1,
+      "title": {
+        "zh": "水下自主航行器如何导航和定位",
+        "en": "AUV Navigation and Localization: A Review"
+      },
+      "language": "en",
+      "venue": "IEEE Journal of Oceanic Engineering",
+      "journal_abbrev": "IEEE J. Ocean. Eng.",
+      "volume": "39",
+      "issue": "1",
+      "pages": "131–149",
+      "sentence_title": "AUV navigation and localization: A review",
+      "year": 2014,
+      "authors": [
+        {
+          "name": "Liam Paull",
+          "affiliation": {
+            "zh": "加拿大新不伦瑞克大学，电气与计算机工程系",
+            "en": "University of New Brunswick, Electrical and Computer Engineering"
+          }
+        },
+        {
+          "name": "Sajad Saeedi",
+          "affiliation": {
+            "zh": "加拿大新不伦瑞克大学，电气与计算机工程系",
+            "en": "University of New Brunswick, Electrical and Computer Engineering"
+          }
+        },
+        {
+          "name": "Mae Seto",
+          "affiliation": {
+            "zh": "加拿大国防研究与发展机构",
+            "en": "Defence Research and Development Canada"
+          }
+        },
+        {
+          "name": "Howard Li",
+          "affiliation": {
+            "zh": "加拿大新不伦瑞克大学，电气与计算机工程系",
+            "en": "University of New Brunswick, Electrical and Computer Engineering"
+          }
+        }
+      ],
+      "summary": {
+        "zh": "水下很难持续收到卫星定位信号，机器人只能一边估算自己走了多远，一边寻找能校正位置的线索。这篇综述比较了惯性推算、声学定位和利用周围环境定位等方法，解释了各自需要什么设备，以及误差为什么会随航行时间变化。",
+        "en": "Underwater vehicles rarely have continuous satellite fixes. This review compares inertial estimates, acoustic positioning and navigation using environmental features. It explains the equipment each approach needs and how position errors can build up between fixes."
+      },
+      "basis": {
+        "zh": "依据论文摘要及导航方法部分。单位按发表时署名列出。",
+        "en": "Based on the abstract and discussion of navigation methods. Affiliations are those at publication."
+      },
+      "uses": {
+        "S002": {
+          "zh": "这里要解释一个看似矛盾的现象。测速仪没有新读数，屏幕上的位置还在更新。综述介绍了惯性推算，能帮你理解机器人怎样从上一次位置接着往前算。",
+          "en": "The displayed position keeps changing even when the speed sensor goes quiet. The review explains how inertial measurements carry the previous estimate forward."
+        },
+        "S006": {
+          "zh": "这一段关心的是误差。每一步推算都可能带入一点偏差。综述解释了为什么需要新的外部观测来校正位置。",
+          "en": "This passage concerns drift. Small errors can accumulate at each step. The review explains why fresh external observations help correct the estimate."
+        }
+      }
+    },
+    {
+      "number": 2,
+      "title": {
+        "zh": "水下自主航行器的被动与主动定位技术综述",
+        "en": "AUV localisation: a review of passive and active techniques"
+      },
+      "language": "en",
+      "venue": "International Journal of Intelligent Robotics and Applications",
+      "journal_abbrev": "Int. J. Intell. Robot. Appl.",
+      "volume": "6",
+      "pages": "246–269",
+      "year": 2022,
+      "authors": [
+        {
+          "name": "Francesco Maurelli",
+          "affiliation": {
+            "zh": "德国不来梅雅各布大学 · 通讯作者",
+            "en": "Jacobs University Bremen · Corresponding author"
+          }
+        },
+        {
+          "name": "Szymon Krupiński",
+          "affiliation": {
+            "zh": "德国不来梅雅各布大学",
+            "en": "Jacobs University Bremen"
+          }
+        },
+        {
+          "name": "Xianbo Xiang",
+          "affiliation": {
+            "zh": "华中科技大学",
+            "en": "Huazhong University of Science and Technology"
+          }
+        },
+        {
+          "name": "Yvan Petillot",
+          "affiliation": {
+            "zh": "英国赫瑞瓦特大学",
+            "en": "Heriot-Watt University"
+          }
+        }
+      ],
+      "summary": {
+        "zh": "机器人能根据已有观测估算位置，也可以主动改变路线，去更容易辨认环境的位置获取新线索。作者按这个区别梳理水下定位方法，讨论传感器、位置估计与路径规划如何相互影响。",
+        "en": "A vehicle can estimate its position from available observations. It can also change course to collect more informative observations. The review uses this distinction to connect sensing, state estimation and motion planning in underwater localisation."
+      },
+      "basis": {
+        "zh": "依据开放全文。单位按发表时署名列出。",
+        "en": "Based on the open article. Affiliations are those at publication."
+      },
+      "uses": {
+        "S002": {
+          "zh": "这篇综述把视角从“传感器暂时失效怎么办”扩展到“能否调整路线，获得更有用的观测”。适合接着读不同定位策略。",
+          "en": "This review broadens the question from handling a sensor gap to choosing a route that provides more useful observations."
+        },
+        "S004": {
+          "zh": "轨迹很平滑时，很难看出机器人沿途收到了哪些新线索。记录观测来源，才方便比较不同定位策略在什么条件下起作用。",
+          "en": "A smooth track can hide which observations were available. Recording their sources helps readers compare the conditions under which different localisation strategies work."
+        }
+      },
+      "links": [
+        {
+          "label": {
+            "zh": "开放全文",
+            "en": "Open full text"
+          },
+          "url": "https://link.springer.com/article/10.1007/s41315-021-00215-x"
+        },
+        {
+          "label": {
+            "zh": "全文 PDF",
+            "en": "Full PDF"
+          },
+          "url": "https://link.springer.com/content/pdf/10.1007/s41315-021-00215-x.pdf"
+        }
+      ]
+    },
+    {
+      "number": 3,
+      "language": "zh",
+      "title": {
+        "zh": "自主水下航行器导航方法综述",
+        "en": "Review of Autonomous Undersea Vehicle Navigation Methods"
+      },
+      "venue": "水下无人系统学报",
+      "year": 2019,
+      "volume": "27",
+      "issue": "3",
+      "pages": "232–253",
+      "authors": [
+        {
+          "name": "黄玉龙",
+          "affiliation": {
+            "zh": "哈尔滨工程大学自动化学院",
+            "en": "College of Automation, Harbin Engineering University"
+          }
+        },
+        {
+          "name": "张勇刚",
+          "affiliation": {
+            "zh": "哈尔滨工程大学自动化学院",
+            "en": "College of Automation, Harbin Engineering University"
+          }
+        },
+        {
+          "name": "赵玉新",
+          "affiliation": {
+            "zh": "哈尔滨工程大学自动化学院",
+            "en": "College of Automation, Harbin Engineering University"
+          }
+        }
+      ],
+      "english": {
+        "title": "Review of Autonomous Undersea Vehicle Navigation Methods",
+        "sentence_title": "Review of autonomous undersea vehicle navigation methods",
+        "venue": "Journal of Unmanned Undersea Systems",
+        "authors": [
+          {
+            "family": "Huang",
+            "given": "Yu-long"
+          },
+          {
+            "family": "Zhang",
+            "given": "Yong-gang"
+          },
+          {
+            "family": "Zhao",
+            "given": "Yu-xin"
+          }
+        ]
+      },
+      "summary": {
+        "zh": "这篇中文综述比较了几类水下导航方法，讨论不同方法各自需要什么观测、适合什么场景，以及实际使用中有哪些局限。",
+        "en": "This Chinese review compares underwater navigation methods, the observations they rely on and the settings in which each is useful."
+      },
+      "basis": {
+        "zh": "概述依据期刊摘要。英文题名、署名和刊名按期刊提供的英文引文核对。",
+        "en": "Based on the journal abstract. English details follow the journal’s suggested citation."
+      },
+      "uses": {
+        "S002": {
+          "zh": "读到“失去底锁”时，可以用这篇中文综述查阅惯性导航和水声测速的术语，再对照前两篇英文文献。",
+          "en": "This review gives Chinese terminology for inertial navigation and acoustic velocity measurement alongside the two English reviews."
+        }
+      },
+      "links": [
+        {
+          "label": {
+            "zh": "期刊中英文引文",
+            "en": "Journal citation"
+          },
+          "url": "https://sxwrxtxb.xml-journal.net/cn/article/doi/10.11993/j.issn.2096-3920.2019.03.002?viewType=HTML"
+        }
+      ]
+    }
+  ],
   "visuals": [
+    {
+      "title": {
+        "zh": "用浅色区间标出观测中断",
+        "en": "Shading an observation gap"
+      },
+      "asset": "F001",
+      "figure_type": "timeline",
+      "sources": [
+        "C001"
+      ],
+      "design": {
+        "zh": "两个深色圆点标出最后一次和下一次有效观测，浅绿色底把中间的空档连成一段。画这类时间线时，可以用点表示事件，用色块表示持续区间。若横向距离没有按时间缩放，记得在图注里说明。",
+        "en": "Two dark dots mark accepted observations. A pale band spans the gap. Use dots for events and shading for intervals. Say in the caption when horizontal distances are schematic."
+      }
+    },
     {
       "title": {
         "zh": "从底锁恢复到首次接纳观测",
@@ -309,6 +544,10 @@
             ]
           }
         ]
+      },
+      "design": {
+        "zh": "把三种情况放在同一条零线上。等了 0 秒的那组保留一条短线，没等到结果的那组用 × 标出。借用这个画法时，在图注里也写清 × 的含义，读者就能分清“马上通过”和“没有记录”。",
+        "en": "Use one baseline. A short mark means zero wait, while × marks an unobserved result. Define × in the caption so readers can distinguish immediate success from missing data."
       }
     },
     {
@@ -367,6 +606,10 @@
             ]
           }
         ]
+      },
+      "design": {
+        "zh": "同一情境的两根柱子靠在一起，组与组之间留白。蓝色始终表示测速辅助，橙色始终表示惯性推算。这样既能在组内比较两种用时，也能沿着同一种颜色横向比较三组。",
+        "en": "Keep paired bars close and leave more space between scenarios. Blue always denotes Doppler aid and orange denotes inertial navigation. Readers can compare within a pair or follow one color across scenarios."
       }
     },
     {
@@ -414,6 +657,10 @@
             ]
           }
         ]
+      },
+      "design": {
+        "zh": "把总时长 55 秒放在色条上方，图例同时列秒数和占比。读者先看哪段最长，再查具体数字。借用时先写明分母，尤其要分清跨组总量和单次记录总量。",
+        "en": "Put the 55-second total above the strip and give both seconds and percentages in the key. Readers can spot the largest share and then check its value. Specify whether the denominator covers all runs or one run."
       }
     }
   ],

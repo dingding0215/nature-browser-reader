@@ -30,10 +30,25 @@
 
 ## 渲染器额外读取的字段
 
+- **绘图讲解**　每张原图用一条 `visuals` 记录，填 `asset`、`title`、`sources`、`figure_type` 和 `design`。图型可用 `column`、`bar`、`stacked`、`line`、`scatter`、`heat`、`distribution`、`diagram`、`flow`、`timeline`、`map`、`multi`、`table` 或自定义名称。重绘图按 `chart.type` 归类，也可写 `design`。讲解要指向可见的绘图选择，说明它帮助读者做哪种比较、照用时要注意什么。旧数据可省略这些字段，已嵌入的原图仍能收藏。示例如下。
+
+```json
+{
+  "asset": "F001",
+  "sources": ["C001"],
+  "title": {"zh": "观测中断的时间线", "en": "Observation gap"},
+  "figure_type": "timeline",
+  "design": {
+    "zh": "用两个圆点标出前后两次观测，浅色带标出中间的空档。画事件时间线时也可以这样区分时刻和区间。若间距只作示意，在图注中说明。",
+    "en": "Dots mark individual observations and a pale band marks the interval between them. This separates events from durations. State when spacing is schematic."
+  }
+}
+```
+
 - **图表类型**　`chart.type` 可填 `column`（默认，竖向分组柱状图，适合多组对比）、`bar`（横向条形，类别名较长时用）、`stacked`（每个系列一条百分比堆叠条，适合构成/占比，类别多时自动配色）。数值规则不变：非负、缺失填 `null`。
 - **术语表**　`source_map.glossary[]` 的 `term`（原文）、`translation`（译名）、`note`（可为 `{zh,en}`）。正文每段首次出现的术语加虚下划线，悬停显示释义；导览页末尾列出全表。
 - **公式**　`source_map.equations[]` 若写了 `placed_after`（某个块 ID）且该公式没有对应的 `equation` 块，渲染器会把它插到该块后。`type: "equation"` 的块用同 ID 的 `latex`、`equation_number`。联网时用 KaTeX 渲染，离线显示 LaTeX 源码；`confidence: "low"` 会标"低置信转写"。
-- **论文信息**　`paper.affiliations`、`paper.funding` 可填字符串、字符串数组或 `{zh,en}`，显示在作者行下方。`authors` 用于生成 GB/T 7714、APA、BibTeX 引用，姓名按"名 姓"或"姓, 名"书写。
+- **论文信息**　`paper.affiliations`、`paper.funding` 可填字符串、字符串数组或 `{zh,en}`，显示在作者行下方。`authors` 用数组逐人填写。引文侧窗、期刊样式和文件导出所需字段见[引文侧窗格式](citations.md)。
 - **精读**　`close_read` 的键也可以是公式 ID（如 `E001`）。
 
 ## 写作拆解和相关文献

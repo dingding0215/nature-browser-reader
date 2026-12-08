@@ -10,6 +10,8 @@ from pathlib import Path
 import re
 from urllib.parse import quote
 
+from reader_references import References, author_records, export_fields
+
 
 TEMPLATE = Path(__file__).resolve().parents[1] / "assets" / "reader.html"
 SCRIPT = TEMPLATE.with_name("reader.js")
@@ -200,11 +202,12 @@ class Glossary:
             alternatives.append(f"(?P<g{index}>{body})")
         return re.compile("|".join(alternatives)) if alternatives else None
 
-    def annotate(self, escaped_text, original):
+    def annotate(self, escaped_text, original, used=None):
         pattern = self.original if original else self.translated
         if pattern is None:
             return escaped_text
-        used = set()
+        if used is None:
+            used = set()
 
         def wrap(match):
             index = int(match.lastgroup[1:])
@@ -348,13 +351,13 @@ def render_equation(block, equations):
     )
 
 
-def render_block(block, glossary, figures, equations):
+def render_block(block, glossary, figures, equations, references):
     block_id = block["id"]
     kind = block.get("type") or "paragraph"
     if kind == "equation":
         return render_equation(block, equations)
-    original = glossary.annotate(escape(block["original_text"]), True) or ui("这段原文没有提取到。", "The original text of this passage is missing.")
-    translation = glossary.annotate(escape(block["translation"]), False) or ui("这段还没有译文。", "No translation for this passage yet.")
+    original = references.annotate(block["original_text"], block_id, glossary, True) or ui("这段原文没有提取到。", "The original text of this passage is missing.")
+    translation = references.annotate(block["translation"], block_id, glossary, False) or ui("这段还没有译文。", "No translation for this passage yet.")
     page = block.get("page") or ""
     css = {"heading": "source-heading", "caption": "source-caption", "table": "source-table",
            "table_row": "source-table", "note": "source-note"}.get(kind, "source-paragraph")
@@ -456,7 +459,7 @@ def render_overview(guide, blocks, ordered, glossary):
     return "".join(html)
 
 
-def render_close_read(guide, blocks, ordered):
+def render_close_read(guide, blocks, ordered, references):
     records = guide.get("close_read", {})
     if not isinstance(records, dict):
         raise ValueError("close_read must be an object keyed by source ID")
@@ -477,7 +480,11 @@ def render_close_read(guide, blocks, ordered):
         excerpt = ""
         if block["original_text"] and block.get("type") not in {"heading", "equation"}:
             short = label(block["translation"][:400], block["original_text"][:600])
-            excerpt = f'<div class="excerpt" title="点击展开 / Click to expand">{bilingual(short)}</div>'
+            parts = "".join(
+                f'<span data-content-lang="{lang}" lang="{lang}">{references.annotate(text, block_id, None, lang == "en")}</span>'
+                for lang, text in short.items() if text
+            )
+            excerpt = f'<div class="excerpt" title="点击展开 / Click to expand">{parts}</div>'
         heading = bilingual(title) if any(title.values()) else bilingual(label(block["translation"], block["original_text"])) if block.get("type") == "heading" else ""
         kicker = f'<span class="card-kicker">{bilingual(source_label(block))}</span>'
         hidden = " hidden" if index else ""
@@ -714,7 +721,7 @@ def author_list(paper):
         authors = [name.strip() for name in re.split(r",|;|\band\b", authors)]
     if not isinstance(authors, list):
         return []
-    return [name.strip() for name in authors if isinstance(name, str) and name.strip()]
+    return [a["name"] for a in author_records(authors)]
 
 
 def render_paper_head(paper, guide, blocks):
@@ -786,8 +793,7 @@ def render_paper_head(paper, guide, blocks):
     affil = "".join(f'<p class="paper-affil">{line}</p>' for line in extra)
 
     tools = [
-        f'<button type="button" class="chip-button" id="cite-toggle" aria-expanded="false" aria-controls="cite-menu">'
-        f'{ui("复制引用格式", "Copy citation")}</button>',
+        '<div id="paper-export"></div>',
     ]
     if doi:
         tools.append(
@@ -796,16 +802,9 @@ def render_paper_head(paper, guide, blocks):
         )
     tools.append(f'<button type="button" class="chip-button" data-fav-paper aria-pressed="false">☆ {ui("收藏全文", "Save paper")}</button>')
     tools.append(f'<button type="button" class="chip-button" data-export-md>{ui("把笔记导出成 Markdown", "Export notes")}</button>')
-    cite_menu = (
-        '<div class="menu" id="cite-menu" hidden role="menu">'
-        f'<button type="button" data-cite="gb">GB/T 7714—2015</button>'
-        f'<button type="button" data-cite="apa">APA 7</button>'
-        f'<button type="button" data-cite="bibtex">BibTeX</button>'
-        f'<p class="menu-note">{ui("作者名是按规则自动排的，正式用之前核对一下。", "Author names are formatted automatically. Check them before you use this.")}</p></div>'
-    )
     return (
         f'{venue_line}<h1 id="paper-title">{heading}</h1>{byline}{affil}'
-        f'<div class="paper-tools">{"".join(tools)}</div>{cite_menu}'
+        f'<div class="paper-tools">{"".join(tools)}</div>'
     )
 
 
@@ -1011,38 +1010,77 @@ def figure_card(figure, figures, blocks):
 
 
 def render_visuals(guide, blocks, ordered, figures):
-    cards, shown_figures, cited_tables = [], set(), set()
+    cards, gallery, cited_tables = [], {}, set()
+    shown_figures = set()
+
+    def register(key, kind, title, caption, refs, category="", design=None):
+        refs = list(dict.fromkeys(ref for ref in refs if ref in blocks))
+        gallery.setdefault(key, {
+            "id": key, "kind": kind, "title": title, "caption": caption,
+            "refs": refs, "page": str(blocks[refs[0]].get("page") or "") if refs else "",
+            "category": category, "design": design or {},
+        })
+        return f'<div class="fg-action" data-collect="{key}"></div>'
+
+    def original(fig_id, title, extra=(), category="", design=None):
+        figure = figures.records[fig_id]
+        content = figure_card(figure, figures, blocks)
+        if fig_id not in figures.embedded:
+            return content
+        caption_id = field(figure, "caption_id")
+        caption = blocks.get(caption_id, {})
+        text = label(caption.get("translation", ""), caption.get("original_text", "") or field(figure, "alt_text"))
+        refs = [caption_id, field(figure, "placed_after"), *extra]
+        return content + register("figure-" + fig_id, "figure", title, text, refs, category, design)
+
     for index, card in enumerate(objects(guide.get("visuals"), "visuals"), start=1):
         context = f"visual item {index}"
         selected = evidence(card.get("sources"), blocks, context)
-        content = card_title(card, context)
-        content += paragraph(localized(card.get("body"), f"{context} body", True))
+        refs = [b["id"] for b in selected]
+        title = localized(card.get("title"), f"{context} title")
+        body = localized(card.get("body"), f"{context} body", True)
+        design = localized(card.get("design"), f"{context} design", True)
+        category = field(card, "figure_type")
+        content = card_title(card, context) + paragraph(body)
         chart = card.get("chart")
         if chart is not None:
-            content += render_chart(chart, context)
-            cited_tables.update(block["id"] for block in selected if block.get("type") in {"table", "table_row"})
+            markup = render_chart(chart, context)
+            # Keep distinct redraws of one table separate, even after the guide is reordered.
+            identity = json.dumps([sorted(refs), chart], sort_keys=True, ensure_ascii=False)
+            key = "chart-" + hashlib.sha256(identity.encode("utf-8")).hexdigest()[:24]
+            content += f'<div data-plot="{key}">{markup}</div>'
+            content += register(key, "chart", title, body, refs, field(chart, "type") or "column", design)
+            cited_tables.update(b["id"] for b in selected if b.get("type") in {"table", "table_row"})
         fig_id = field(card, "asset")
         if fig_id:
             if fig_id not in figures.records:
                 raise ValueError(f"{context} cites unknown figure: {fig_id}")
-            content += figure_card(figures.records[fig_id], figures, blocks)
+            content += original(fig_id, title, refs, category, design)
             shown_figures.add(fig_id)
+        if any(design.values()):
+            content += '<aside class="fg-design"><strong>' + ui("这张图怎么画", "Design notes") + '</strong>' + paragraph(design) + '</aside>'
         cards.append(f'<article class="visual-card">{content}{source_links(selected)}</article>')
     for fig_id, figure in figures.records.items():
         if fig_id in shown_figures:
             continue
-        title = ui(f"原图 {fig_id}", f"Figure {fig_id}")
-        picture = figure_card(figure, figures, blocks)
+        title = label(f"原图 {fig_id}", f"Figure {fig_id}")
+        picture = original(fig_id, title)
         references = (field(figure, "caption_id"), field(figure, "placed_after"))
         selected = [blocks[ref] for ref in dict.fromkeys(references) if ref in blocks]
-        cards.append(f'<article class="visual-card"><h3>{title}</h3>{picture}{source_links(selected)}</article>')
+        cards.append(f'<article class="visual-card"><h3>{ui_texts(title)}</h3>{picture}{source_links(selected)}</article>')
     for block in ordered:
-        if block.get("type") not in {"table", "table_row"} or block["id"] in cited_tables:
+        if block.get("type") not in {"table", "table_row"}:
             continue
-        title = ui("原表内容", "Table text")
-        table = paragraph(label(block["translation"], block["original_text"]))
-        cards.append(f'<article class="visual-card"><h3>{title}</h3>{table}{source_links([block])}</article>')
-    return "".join(cards) or empty("这篇没有可以展示的图表。", "No figures or chart data for this paper.")
+        ref = block["id"]
+        # Use the opening table label when the source provides one, keeping the full text below.
+        title = label(re.split(r"[。\n]", block["translation"], 1)[0][:60] or f"原表 · {ref}",
+                      re.split(r"\.\s|\n", block["original_text"], 1)[0][:90] or f"Table · {ref}")
+        text = label(block["translation"], block["original_text"])
+        action = register("table-" + ref, "table", title, text, [ref], "table")
+        if ref not in cited_tables:
+            cards.append(f'<article class="visual-card"><h3>{ui_texts(title)}</h3>{paragraph(text)}{action}{source_links([block])}</article>')
+    html = "".join(cards) or empty("这篇没有可以展示的图表。", "No figures or chart data for this paper.")
+    return html, list(gallery.values())
 
 
 # ---------------------------------------------------------------- contents drawer
@@ -1122,17 +1160,23 @@ def render_reader(source_map, guide, source_root=None, shelf_url="", badge="PAPE
     figures.caption_ids = {field(f, "caption_id") for f in figures.records.values() if field(f, "caption_id") in blocks}
 
     identity = doi_value(paper).lower() or "\n".join([title, *(block["original_text"] for block in ordered)])
-    source_html = "\n".join(render_block(block, glossary, figures, equations) for block in ordered)
+    references = References(source_map, guide, ordered, blocks)
+    source_html = "\n".join(render_block(block, glossary, figures, equations, references) for block in ordered)
     has_math = bool(equations) or any(b.get("type") == "equation" for b in ordered) or any(
         re.search(r"\$[^$\n]*[\\^_][^$\n]*\$", b["original_text"]) for b in ordered
     )
+    visuals, gallery = render_visuals(guide, blocks, ordered, figures)
     reader_data = {
+        "gallery": gallery,
+        "references": references.data,
         "paperKey": hashlib.sha256(identity.encode("utf-8")).hexdigest(),
         "blocks": [
             {"id": b["id"], "label": source_label(b), "page": b.get("page"), "type": b.get("type") or "paragraph"}
             for b in ordered
         ],
         "paper": {
+            **export_fields(paper),
+            "authorDetails": author_records(paper["authors"] if isinstance(paper.get("authors"), list) else author_list(paper)),
             "title": title, "title_zh": title_zh, "authors": author_list(paper),
             "venue": bibliographic_value(paper, "venue"), "year": bibliographic_value(paper, "year"),
             "volume": bibliographic_value(paper, "volume"), "issue": bibliographic_value(paper, "issue"),
@@ -1160,8 +1204,16 @@ def render_reader(source_map, guide, source_root=None, shelf_url="", badge="PAPE
         "SOURCE_BLOCKS": source_html,
         "TOC": render_toc(ordered, figures, blocks, {k: field(v, "equation_number") for k, v in equations.items()}),
         "OVERVIEW": render_overview(guide, blocks, ordered, glossary),
-        "CLOSE_READ": render_close_read(guide, blocks, ordered),
-        "VISUALS": render_visuals(guide, blocks, ordered, figures),
+        "CLOSE_READ": render_close_read(guide, blocks, ordered, references),
+        "VISUALS": visuals,
+        "CHART_STYLE": TEMPLATE.with_name("charts.css").read_text(encoding="utf-8"),
+        "GALLERY_STYLE": TEMPLATE.with_name("figure_library.css").read_text(encoding="utf-8"),
+        "REF_STYLE": TEMPLATE.with_name("reader_references.css").read_text(encoding="utf-8"),
+        "EXPORT_STYLE": TEMPLATE.with_name("citation_export.css").read_text(encoding="utf-8"),
+        "FORMAT_SCRIPT": TEMPLATE.with_name("citation_formats.js").read_text(encoding="utf-8").replace("</script", "<\\/script"),
+        "EXPORT_SCRIPT": TEMPLATE.with_name("citation_export.js").read_text(encoding="utf-8").replace("</script", "<\\/script"),
+        "REF_SCRIPT": TEMPLATE.with_name("reader_references.js").read_text(encoding="utf-8").replace("</script", "<\\/script"),
+        "GALLERY_SCRIPT": TEMPLATE.with_name("figure_library.js").read_text(encoding="utf-8").replace("</script", "<\\/script"),
         "REVIEWS": render_reviews(guide, blocks),
         "READER_DATA": data_json,
         "READER_SCRIPT": SCRIPT.read_text(encoding="utf-8").replace("</script", "<\\/script"),
