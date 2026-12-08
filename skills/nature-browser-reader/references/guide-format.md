@@ -47,7 +47,7 @@
 
 - **图表类型**　`chart.type` 可填 `column`（默认，竖向分组柱状图，适合多组对比）、`bar`（横向条形，类别名较长时用）、`stacked`（每个系列一条百分比堆叠条，适合构成/占比，类别多时自动配色）。数值规则不变：非负、缺失填 `null`。
 - **术语表**　`source_map.glossary[]` 的 `term`（原文）、`translation`（译名）、`note`（可为 `{zh,en}`）。正文每段首次出现的术语加虚下划线，悬停显示释义；导览页末尾列出全表。
-- **公式**　`source_map.equations[]` 若写了 `placed_after`（某个块 ID）且该公式没有对应的 `equation` 块，渲染器会把它插到该块后。`type: "equation"` 的块用同 ID 的 `latex`、`equation_number`。联网时用 KaTeX 渲染，离线显示 LaTeX 源码；`confidence: "low"` 会标"低置信转写"。
+- **公式**　`source_map.equations[]` 若写了 `placed_after`（某个块 ID）且该公式没有对应的 `equation` 块，渲染器会把它插到该块后。`type: "equation"` 的块用同 ID 的 `latex`、`equation_number`。正文和讲解中的行内公式用 `\(...\)` 或 `$...$`，独立公式用 `\[...\]` 或 `$$...$$`。JSON 字符串中的反斜杠需转义。网页内置 KaTeX 和字体，离线也能排版。无法解析时保留源码。`confidence: "low"` 会标记需要对照原文。
 - **论文信息**　`paper.affiliations`、`paper.funding` 可填字符串、字符串数组或 `{zh,en}`，显示在作者行下方。`authors` 用数组逐人填写。引文侧窗、期刊样式和文件导出所需字段见[引文侧窗格式](citations.md)。
 - **精读**　`close_read` 的键也可以是公式 ID（如 `E001`）。
 

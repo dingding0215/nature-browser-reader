@@ -191,8 +191,6 @@ class References:
         def plain(value):
             return glossary.annotate(escape(value), original, used) if glossary else escape(value)
 
-        if not self.data:
-            return plain(text)
         explicit = self.marks.get(block_id, {})
         tokens = [re.escape(t) for t in sorted(explicit, key=len, reverse=True)]
         pattern = "|".join([f"(?P<math>{MATH})", *tokens, BRACKET, RAISED])
@@ -202,6 +200,9 @@ class References:
             if token in explicit:
                 keys = explicit[token]
             elif match["math"]:
+                # Glossary markup inside a TeX expression would split its delimiters.
+                parts.extend((plain(text[start:match.start()]), escape(token)))
+                start = match.end()
                 continue
             elif token[0] in SUPER and re.search(r"(?:^|[^\w])(?:mm|cm|km|m|s|h|kg|g|mol|Hz|Pa|[A-Za-z])$", text[:match.start()]):
                 continue

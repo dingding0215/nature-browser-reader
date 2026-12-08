@@ -61,7 +61,8 @@
   function contextText(id) {
     const block = sections.get(id);
     const part = block?.querySelector(R.language() === 'en' ? '.original' : '.translation');
-    return part?.textContent.trim() || block?.querySelector('.original')?.textContent.trim() || '';
+    const source = part || block?.querySelector('.original');
+    return source ? R.plainText(source).trim() : '';
   }
   function ask(ref,id) {
     const input = document.getElementById('agent-question');

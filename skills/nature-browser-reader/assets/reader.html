@@ -6,6 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="generator" content="nature-browser-reader">
   <title>@@TITLE@@</title>
+  <style>@@MATH_STYLE@@</style>
   <style>
     /* Design notes
        Paper first: the text column is a quiet white page on a cool reading-table grey.
@@ -216,10 +217,10 @@
     .source-figure .figure-hint { display: block; margin-block-start: 6px; text-align: center; font-size: .7rem; color: var(--faint); }
     .figure-id { display: inline-block; margin-block-end: 8px; font-size: .72rem; font-weight: 700; color: var(--accent); }
 
-    .equation-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 14px 8px; overflow-x: auto; border-radius: var(--r-m); background: var(--panel); }
-    .equation-tex { text-align: center; font-size: 1.05em; }
+    .equation-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 15px 12px; border-radius: var(--r-m); background: var(--panel); }
+    .equation-tex { min-width: 0; text-align: center; font-size: 1.05em; }
     .equation-tex code { font-family: var(--mono); font-size: .84em; white-space: pre-wrap; }
-    .equation-number { font-family: var(--serif); color: var(--muted); }
+    .equation-number { font-family: var(--serif); color: var(--muted); white-space: nowrap; }
     .equation-image { display: block; max-width: 100%; margin: 6px auto 0; }
     .low-confidence { display: inline-block; margin-inline-start: 6px; padding: 0 7px; border-radius: var(--pill); background: color-mix(in srgb, var(--minor) 16%, transparent); color: var(--minor); font-size: .66rem; font-weight: 700; }
 
@@ -406,7 +407,15 @@
     .keys dt { text-align: end; } .keys dd { margin: 0; color: var(--muted); }
     .toast { position: fixed; z-index: 60; inset-block-end: calc(24px + env(safe-area-inset-bottom)); inset-inline-start: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 14px; max-width: min(92vw, 520px); padding: 10px 12px 10px 18px; border-radius: var(--pill); background: var(--pop); color: var(--on-pop); font-size: .84rem; box-shadow: var(--float); }
     .toast button { height: 28px; padding: 0 12px; border: 0; border-radius: var(--pill); background: var(--on-pop); color: var(--pop); font-weight: 700; font-size: .78rem; }
-    .katex-display { margin: 0 !important; }
+    .reader-math { white-space: normal; overflow-wrap: normal; letter-spacing: normal; }
+    .reader-math .katex-display { margin: 0; }
+    .reader-math .katex { font-size: 1.15em; }
+    .reader-math.display { display: block; max-width: 100%; overflow-x: auto; padding: .3em 0; margin-block: .35em; }
+    .equation-tex .reader-math.display { margin: 0; }
+    .math-lines { display: flex; width: fit-content; min-width: min-content; margin-inline: auto; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: .6em 1em; }
+    .math-lines > span { flex: none; }
+    .reader-math:not(.display) { display: inline-block; max-width: 100%; overflow-x: auto; vertical-align: middle; padding-block: .12em; }
+    .reader-math:not(.display) .katex { white-space: nowrap; }
 
     /* ---------- Agent ---------- */
     .agent-mode .reader-shelf-link { display: none; }
@@ -432,6 +441,27 @@
     .agent-form label { font-size: .78rem; font-weight: 650; color: var(--muted); }
     .agent-form textarea { width: 100%; min-height: 5.5em; padding: 6px 4px; resize: vertical; border: 0; background: transparent; outline: none; line-height: 1.65; }
     .agent-actions { justify-content: flex-end; }
+    .agent-panel, .agent-form, .agent-message, .agent-files, .agent-file, .agent-provider { min-width: 0; overflow-wrap: anywhere; }
+    .agent-provider { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; font-size: .84rem; }
+    .agent-provider select, .agent-pages { min-width: 0; max-width: 100%; padding: 7px 9px; border: 1px solid var(--line-2); border-radius: 9px; background: var(--page); color: var(--ink); font: inherit; }
+    .agent-provider select { flex: 1 1 140px; }
+    .agent-form:focus-within { border-color: var(--accent); }
+    .agent-form.is-dragging { outline: 2px dashed var(--accent); background: var(--accent-soft); }
+    #agent-add { margin-inline-end: auto; display: inline-flex; gap: 5px; align-items: center; color: var(--accent); }
+    .agent-files { display: grid; gap: 8px; }
+    .agent-files:empty, #agent-status:empty { display: none; }
+    .agent-file { display: grid; gap: 7px; padding: 10px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-m); font-size: .8rem; }
+    .agent-file-row { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+    .agent-file-row strong { flex: 1; min-width: 64px; }
+    .agent-pages { flex: 1 1 115px; }
+    .agent-file img { max-width: 100%; max-height: 440px; object-fit: contain; display: block; margin: 6px auto; }
+    .agent-file img.agent-thumb { width: 46px; height: 46px; margin: 0; border-radius: 6px; background: #fff; }
+    .agent-file summary { cursor: pointer; color: var(--accent); }
+    .agent-file textarea { box-sizing: border-box; background: var(--page); border: 1px solid var(--line); padding: 8px; font: inherit; margin-top: 6px; }
+    .agent-warn { color: var(--major); font-weight: 600; }
+    .agent-file-note { display: block; margin-top: 5px; font-size: .76rem; }
+    .agent-help { color: var(--muted); font-size: .76rem; line-height: 1.5; }
+    .agent-help summary { cursor: pointer; }
 
     /* ---------- writing analysis, saved examples, related work ---------- */
     .agent-only { display: none !important; }
@@ -800,19 +830,40 @@
               <button type="button" class="subtle-button" id="agent-current"><span data-ui="zh">带上我正在读的这段</span><span data-ui="en">Attach the passage I’m reading</span></button>
             </header>
             <p id="agent-offline" class="agent-connection"><span data-ui="zh">这个功能要用本地服务打开页面才能用：在终端运行 serve_reader.py，再打开它给出的地址。</span><span data-ui="en">This needs the local server: run serve_reader.py and open the address it prints.</span></p>
-            <p id="agent-online" class="agent-connection" hidden><span data-ui="zh">发送时，Codex 会收到论文题目、你的问题、附上的那段原文和最近几轮对话。</span><span data-ui="en">When you send, Codex gets the paper title, your question, the attached passage and the last few turns.</span></p>
+            <div id="agent-online" hidden>
+              <div class="agent-provider">
+                <label for="agent-model"><span data-ui="zh">回答模型</span><span data-ui="en">Answer with</span></label>
+                <select id="agent-model"></select>
+                <button type="button" class="mini-button" id="agent-clear"><span data-ui="zh">清空对话</span><span data-ui="en">Clear chat</span></button>
+              </div>
+              <p class="agent-connection"><span data-ui="zh">附件先在本机预览。每次点发送，所选模型都会收到仍在下方的附件、引文、题名、问题和该模型最近四轮问答。移除附件可停止随附。</span><span data-ui="en">Preview locally. Each send shares the files still listed below, the passage, title, question and this model’s last four exchanges. Remove files to stop attaching them.</span></p>
+              <details class="agent-help"><summary><span data-ui="zh">怎么添加其他模型？</span><span data-ui="en">How do I add a model?</span></summary>
+                <span data-ui="zh">列表显示本机服务已配置的选项。可登录 Codex CLI 或 Claude Code，也可按 Skill 中的 references/agent-chat.md 配置 Claude、Gemini、DeepSeek、OpenAI 或本地模型。配置后重启服务并刷新。请勿把密钥粘贴到对话框。</span>
+                <span data-ui="en">The list shows configured providers. Sign in to Codex CLI or Claude Code, or follow references/agent-chat.md to set up Claude, Gemini, DeepSeek, OpenAI or a local model. Restart the server and reload. Keep keys out of chat.</span>
+              </details>
+            </div>
             <div id="agent-log" class="agent-log" aria-label="聊天记录 / Conversation"></div>
             <form id="agent-form" class="agent-form">
               <div id="agent-quote" class="agent-quote" hidden>
                 <div class="agent-quote-header"><a id="agent-source"></a><button type="button" class="mini-button" id="agent-detach"><span data-ui="zh">不带这段</span><span data-ui="en">Remove</span></button></div>
                 <p id="agent-excerpt"></p>
               </div>
+              <div class="agent-files" id="agent-files"></div>
               <label for="agent-question"><span data-ui="zh">想问什么</span><span data-ui="en">Your question</span></label>
               <textarea id="agent-question" rows="3" maxlength="1800" required placeholder="比如：这一步为什么要检查两次？"></textarea>
               <div class="agent-actions">
+                <input type="file" id="agent-upload" hidden multiple accept=".pdf,.docx,.txt,.md,.markdown,.csv,.tsv,.tex,.json,.log,.py,.bib,.ris,.png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp">
+                <button type="button" class="subtle-button" id="agent-add" disabled>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m20 11-9 9a6 6 0 0 1-8.5-8.5l10-10a4 4 0 0 1 5.7 5.7l-10 10a2 2 0 0 1-2.8-2.8l9-9"/></svg>
+                  <span data-ui="zh">添加附件</span><span data-ui="en">Attach files</span>
+                </button>
                 <button type="button" class="subtle-button" id="agent-stop" hidden><span data-ui="zh">停止</span><span data-ui="en">Stop</span></button>
                 <button type="submit" class="primary-button" id="agent-send" disabled><span data-ui="zh">发送</span><span data-ui="en">Send</span></button>
               </div>
+              <details class="agent-help"><summary><span data-ui="zh">可拖入文件或粘贴截图 · 支持哪些格式？</span><span data-ui="en">Drop files or paste screenshots · Formats and limits</span></summary>
+                <span data-ui="zh">支持 PNG、JPG、WebP、PDF、Word（DOCX）、TXT、Markdown、CSV、TSV、TeX、JSON、日志、Python、BibTeX 和 RIS。Word 只读正文和表格文字。PDF 默认提取文字，扫描页或图表请勾选「按图片读」。每个文件最多 16 MiB，每次最多 6 个文件、6 万字和 6 张图片（处理后合计 12 MiB）。图片需要支持看图的模型。</span>
+                <span data-ui="en">PNG, JPEG, WebP, PDF, DOCX (body and table text), TXT, Markdown, CSV, TSV, TeX, JSON, logs, Python, BibTeX and RIS. Use page images for scans or figures. Up to 16 MiB per file, 6 files, 60,000 characters and 6 images (12 MiB processed) per question. Images require a vision model.</span>
+              </details>
               <p id="agent-status" class="agent-status" role="status"></p>
             </form>
           </div>
@@ -884,6 +935,7 @@
   <div class="toast" id="toast" hidden role="status"></div>
 
   <script type="application/json" id="reader-data">@@READER_DATA@@</script>
+  <script>@@MATH_SCRIPT@@</script>
   <script>@@FORMAT_SCRIPT@@</script>
   <script>@@READER_SCRIPT@@</script>
   <script>@@EXPORT_SCRIPT@@</script>

@@ -1,4 +1,5 @@
 import http.client
+import base64
 import json
 from pathlib import Path
 import re
@@ -9,6 +10,7 @@ import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "skills/nature-browser-reader/scripts"))
 from serve_reader import make_server
+from reader_models import Model
 
 
 class ReaderServerTests(unittest.TestCase):
@@ -33,6 +35,7 @@ class ReaderServerTests(unittest.TestCase):
         status, headers, html = self.request("GET", "/")
         self.assertEqual(status, 200)
         self.assertIn("connect-src 'self'", headers["Content-Security-Policy"])
+        self.assertIn("font-src data:;", headers["Content-Security-Policy"])
         self.assertIn("'sha256-", headers["Content-Security-Policy"])
         self.token = re.search(r'name="reader-agent-session" content="([A-Za-z0-9_-]+)"', html).group(1)
 
@@ -50,8 +53,8 @@ class ReaderServerTests(unittest.TestCase):
         finally:
             conn.close()
 
-    def post(self, question, origin=None, token=None):
-        return self.request("POST", "/api/ask", json.dumps(question), {
+    def post(self, question, origin=None, token=None, path="/api/ask"):
+        return self.request("POST", path, json.dumps(question), {
             "Content-Type": "application/json",
             "Origin": self.origin if origin is None else origin,
             "X-Reader-Session": self.token if token is None else token,
@@ -90,6 +93,22 @@ class ReaderServerTests(unittest.TestCase):
         self.assertEqual(self.post(payload)[0], 400)
         payload["excerpt"] = {"id": "S001", "text": "x" * 5000}
         self.assertEqual(self.post(payload)[0], 400)
+        self.assertEqual(self.questions, [])
+
+    def test_preview_stays_local_and_requires_session(self):
+        item = {"name":"notes.txt", "data":base64.b64encode(b"private text").decode()}
+        self.assertEqual(self.post(item, token="", path="/api/prepare")[0], 403)
+        status, _, body = self.post(item, path="/api/prepare")
+        self.assertEqual(status, 200)
+        self.assertEqual(json.loads(body)["text"], "private text")
+        self.assertEqual(self.questions, [])
+
+    def test_no_provider_fallback_or_silent_image_drop(self):
+        self.server.models["text"] = Model("Text", self.answer, False)
+        payload = {"model":"unknown", "question":"why", "language":"en"}
+        self.assertEqual(self.post(payload)[0], 400)
+        payload.update(model="text", attachments=[{"name":"test.jpg", "images":[{"type":"image/jpeg","data":"/9j/"}]}])
+        self.assertEqual(json.loads(self.post(payload)[2])["code"], "vision")
         self.assertEqual(self.questions, [])
 
 

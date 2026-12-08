@@ -10,6 +10,14 @@ An interactive Chinese–English paper reader with a source-linked guide, close 
 
 导览和逐段精读默认面向第一次接触这个领域的读者。先用常用词讲清动机和做法，再给专业词，并用一个能对回原文的生活场景解释机制。
 
+## 边读边问，可以带图片和文件
+
+选中原文点「提问」，粘贴截图、拖入文件或点「添加附件」。例如，选中论文里讨论误差的段落，附上自己的实验图和一份 CSV，问「我的数据在哪个区间和文中的趋势不一致？请分别标出原文段落和数据行。」
+
+PDF 可以选页，读图表和扫描件时勾选「按图片读」。也支持 PNG、JPG、WebP、DOCX 正文、Markdown、TXT、CSV、TeX 等。附件先在本机预览，文字可以删改。每次发送都会带上还在列表里的附件，换模型前请核对。移除后不再随下一条问题发送。
+
+问答可使用 Codex CLI、Claude Code、Claude API、Gemini、DeepSeek、OpenAI 或本地兼容接口。下拉框只显示本机服务已发现或已配置的选项。看图需要视觉模型。配置、附件限制和数据去向见[边读边问](skills/nature-browser-reader/references/agent-chat.md)。
+
 顶部可切换双语、中文和英文，以及象牙、羊皮和暗夜主题。支持全文搜索、划线、按段落记笔记和记录审稿意见。阅读进度和笔记保存在当前浏览器，笔记可导出为 Markdown 或备份为 JSON。
 
 ## 一键复制和导出引用
@@ -53,9 +61,24 @@ An interactive Chinese–English paper reader with a source-linked guide, close 
 
 ## 用在自己的论文上
 
-把 [`skills/nature-browser-reader/`](skills/nature-browser-reader/) 复制到 Codex 项目的 `.agents/skills/`。如果装有 `nature-reader`，可以附上论文并请 `$nature-browser-reader` 生成网页版阅读器。也可以直接用已有的 `source_map.json` 和按[数据格式](skills/nature-browser-reader/references/guide-format.md)写好的 `guide.json`。
+将完整的 [`nature-browser-reader` 文件夹](skills/nature-browser-reader/) 放进 Agent 的技能目录，保留 `SKILL.md`、脚本、模板和参考说明。Claude 桌面端上传 ZIP 时，只打包这个文件夹。仓库中的 demo 和 tests 无需安装。
 
-示例和生成脚本只需 Python 标准库，已用 Python 3.12 验证。在仓库根目录运行下面两条命令即可重新生成示例和书架。
+| 环境 | 安装位置或入口 |
+| --- | --- |
+| Codex、Gemini CLI | 项目的 `.agents/skills/` |
+| Claude Code | 项目的 `.claude/skills/` |
+| Claude / Cowork | Customize → Skills → 上传 Skill ZIP |
+| Cursor | 项目的 `.cursor/skills/` |
+| VS Code Copilot | 项目的 `.github/skills/` |
+
+生成网页需要 Agent 能读写文件并运行 Python。附上论文，请它「用 nature-browser-reader 把这篇论文做成双语阅读器，保留原图、参考文献和逐段讲解」。Skill 已包含[独立导入脚本](skills/nature-browser-reader/references/import.md)，无需另装 nature-reader。PDF 提取需要 PyMuPDF。导入后由当前 Agent 核对版面、整理图表、翻译正文并撰写导览。也可复用已有的 `source_map.json` 和按[数据格式](skills/nature-browser-reader/references/guide-format.md)写好的 `guide.json`。
+
+```sh
+python -m pip install "pymupdf>=1.24"
+python skills/nature-browser-reader/scripts/import_paper.py paper.pdf --out work
+```
+
+渲染已有数据只需 Python 标准库，已用 Python 3.12 验证。在仓库根目录运行前两条命令可重新生成示例和书架，后两条运行测试。
 
 ```sh
 python skills/nature-browser-reader/scripts/render_reader.py --source-map demo/source_map.json --guide demo/guide.json --output demo/reader.html --shelf-url index.html
@@ -66,17 +89,17 @@ node --test tests/citation_formats.test.cjs
 
 可选的引文和图表交互测试使用 Node.js 22.4+ 和本机 Chrome 或 Chromium。在仓库根目录运行 `node tests/figure_library_browser.mjs "<浏览器可执行文件路径>"`，测试会使用独立的临时浏览器配置。
 
-网页可离线打开。含公式的页面联网时会从 cdnjs 加载 KaTeX，离线时显示 LaTeX 源码。
+网页内置 [KaTeX](https://katex.org/) 0.19.1 和字体，离线打开和本机问答都能显示公式。正文、导览、逐段精读和问答回复支持行内与独立公式。复制段落或带公式提问时保留 LaTeX，无法解析的表达式也会保留原文。旧网页需重新生成。
 
-## 划线提问
+## 启动问答示例
 
-登录 Codex CLI 后，从仓库根目录运行下面的命令，再打开终端显示的本地地址。
+在读者电脑上登录 Codex CLI 或 Claude Code，或按[问答配置](skills/nature-browser-reader/references/agent-chat.md)设置模型。然后从仓库根目录运行下面的命令，打开终端显示的本地地址。
 
 ```sh
 python skills/nature-browser-reader/scripts/serve_reader.py --reader demo/reader.html
 ```
 
-选中正文中的文字并点「问 Agent」。右栏会带上引文和出处，回复边生成边显示。也可直接在「问 Agent」面板输入问题。更多用法见[启动 Agent 问答](skills/nature-browser-reader/references/agent-chat.md)。
+直接打开 HTML 可以离线阅读。要使用附件和模型选择，请用新版模板重新生成旧页面，并重启本地问答服务。换端口前建议备份笔记和图表收藏。
 
 ## 许可证
 

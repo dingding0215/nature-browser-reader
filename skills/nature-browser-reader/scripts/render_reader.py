@@ -17,6 +17,7 @@ TEMPLATE = Path(__file__).resolve().parents[1] / "assets" / "reader.html"
 SCRIPT = TEMPLATE.with_name("reader.js")
 AGENT_SCRIPT = TEMPLATE.with_name("reader_agent.js")
 STUDY_SCRIPT = TEMPLATE.with_name("reader_study.js")
+KATEX = TEMPLATE.with_name("katex")
 SOURCE_ID = re.compile(r"[A-Za-z][A-Za-z0-9_-]*")
 PLACEHOLDER = re.compile(r"@@([A-Z_]+)@@")
 DOI_PATTERN = re.compile(r"10\.\d{4,9}/[^\s<>\"']+", re.IGNORECASE)
@@ -1162,9 +1163,6 @@ def render_reader(source_map, guide, source_root=None, shelf_url="", badge="PAPE
     identity = doi_value(paper).lower() or "\n".join([title, *(block["original_text"] for block in ordered)])
     references = References(source_map, guide, ordered, blocks)
     source_html = "\n".join(render_block(block, glossary, figures, equations, references) for block in ordered)
-    has_math = bool(equations) or any(b.get("type") == "equation" for b in ordered) or any(
-        re.search(r"\$[^$\n]*[\\^_][^$\n]*\$", b["original_text"]) for b in ordered
-    )
     visuals, gallery = render_visuals(guide, blocks, ordered, figures)
     reader_data = {
         "gallery": gallery,
@@ -1184,7 +1182,6 @@ def render_reader(source_map, guide, source_root=None, shelf_url="", badge="PAPE
         },
         "glossary": glossary.data(),
         "reviews": review_data(guide),
-        "hasMath": has_math,
         "writing": writing_data(guide, blocks),
         "related": related_data(guide, blocks),
         "labels": {"roles": STEP_ROLES, "relations": RELATIONS},
@@ -1197,6 +1194,9 @@ def render_reader(source_map, guide, source_root=None, shelf_url="", badge="PAPE
 
     content = {
         "TITLE": escape(page_title),
+        # A paper without equations may still receive a mathematical answer in chat.
+        "MATH_STYLE": (KATEX / "katex.min.css").read_text(encoding="utf-8"),
+        "MATH_SCRIPT": (KATEX / "katex.min.js").read_text(encoding="utf-8").replace("</script", "<\\/script"),
         "SHELF_LINK": shelf,
         "BADGE": escape(badge),
         "TOPBAR_TITLE": topbar_title,

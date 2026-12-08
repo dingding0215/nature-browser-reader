@@ -219,8 +219,9 @@
     const parts = [];
     const original = $('.original, .equation-row', section);
     const translation = $('.translation', section);
-    if (language !== 'zh' && original) parts.push(original.textContent.trim());
-    if (language !== 'en' && translation) parts.push(translation.textContent.trim());
+    if (original?.classList.contains('equation-row')) parts.push($('.equation-tex', original).dataset.latex);
+    else if (language !== 'zh' && original) parts.push(plainText(original).trim());
+    if (language !== 'en' && translation) parts.push(plainText(translation).trim());
     copyText(`${parts.join('\n\n')}\n\n—— ${citeShort(id)}`, L('这段已复制，末尾带着出处', 'Passage copied, with its source'));
   }
 
@@ -556,13 +557,14 @@
   /* ------------------------------------------------------------ text offsets */
   function textNodes(element) {
     const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT, {
-      acceptNode: textNode => (textNode.parentElement.closest('.katex') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT),
+      acceptNode: textNode => (textNode.parentElement.closest('.math-lines') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT),
     });
     const list = [];
     while (walker.nextNode()) list.push(walker.currentNode);
     return list;
   }
   const plainText = element => textNodes(element).map(textNode => textNode.data).join('');
+  const visibleNode = text => text.parentElement.closest('.reader-math') || text;
 
   function rangeOffsets(element, range) {
     let total = 0;
@@ -573,7 +575,7 @@
     for (const textNode of textNodes(element)) {
       if (range.startContainer === textNode) start = total + range.startOffset;
       if (range.endContainer === textNode) end = total + range.endOffset;
-      if (range.intersectsNode(textNode)) {
+      if (range.intersectsNode(visibleNode(textNode))) {
         if (firstHit === null) firstHit = total;
         lastHit = total + textNode.length;
       }
@@ -604,9 +606,11 @@
       total += textNode.length;
     }
     return pieces.map(([textNode, from, to]) => {
-      let target = textNode;
-      if (from > 0) target = target.splitText(from);
-      if (to - from < target.length) target.splitText(to - from);
+      let target = visibleNode(textNode);
+      if (target === textNode) {
+        if (from > 0) target = target.splitText(from);
+        if (to - from < target.length) target.splitText(to - from);
+      }
       const wrapper = make();
       target.replaceWith(wrapper);
       wrapper.append(target);
@@ -716,8 +720,8 @@
     const id = isSplit() ? spyBlock : agentPassage ?? spyBlock;
     const section = sections.get(id);
     const preferred = language === 'zh' ? '.translation' : '.original';
-    const part = section?.querySelector(preferred) ?? section?.querySelector('.original, .translation, .equation-tex code');
-    if (part) askAbout({ blockId: id, text: plainText(part) });
+    const part = section?.querySelector(preferred) ?? section?.querySelector('.original, .translation, .equation-tex');
+    if (part) askAbout({ blockId: id, text: part.dataset.latex || plainText(part) });
   });
 
   function place(pop, rect) {
@@ -733,9 +737,10 @@
     const selection = getSelection();
     if (!selection.rangeCount || selection.isCollapsed) return null;
     const range = selection.getRangeAt(0);
-    const startPart = range.startContainer.parentElement?.closest('.original, .translation');
-    const endPart = range.endContainer.parentElement?.closest('.original, .translation');
-    const part = startPart && startPart === endPart ? startPart : (range.commonAncestorContainer.nodeType === 1 ? range.commonAncestorContainer.closest?.('.original, .translation') : null);
+    const selector = '.original, .translation, .equation-row';
+    const startPart = range.startContainer.parentElement?.closest(selector);
+    const endPart = range.endContainer.parentElement?.closest(selector);
+    const part = startPart && startPart === endPart ? startPart : (range.commonAncestorContainer.nodeType === 1 ? range.commonAncestorContainer.closest?.(selector) : null);
     if (!part || !part.closest('.sheet')) return null;
     const section = part.closest('[data-source-block]');
     if (!section) return null;
@@ -839,8 +844,17 @@
           let started = false;
           for (const textNode of nodes) {
             const next = total + textNode.length;
-            if (!started && at < next) { range.setStart(textNode, at - total); started = true; }
-            if (started && at + query.length <= next) { range.setEnd(textNode, at + query.length - total); break; }
+            const visible = visibleNode(textNode);
+            if (!started && at < next) {
+              if (visible === textNode) range.setStart(textNode, at - total);
+              else range.setStartBefore(visible);
+              started = true;
+            }
+            if (started && at + query.length <= next) {
+              if (visible === textNode) range.setEnd(textNode, at + query.length - total);
+              else range.setEndAfter(visible);
+              break;
+            }
             total = next;
           }
           hits.push({ range, blockId: element.closest('[data-source-block]')?.dataset.sourceBlock });
@@ -864,7 +878,7 @@
         getSelection().addRange(hit.range);
         setTimeout(() => { searchSelecting = false; }, 50);
       }
-      const holder = hit.range.startContainer.parentElement;
+      const holder = hit.range.startContainer.nodeType === 1 ? hit.range.startContainer : hit.range.startContainer.parentElement;
       holder?.scrollIntoView({ block: 'center' });
       if (hit.blockId) markSelected(hit.blockId);
     }
@@ -1259,42 +1273,63 @@
   }
   document.addEventListener('click', event => { if (event.target.closest('[data-export-md]')) exportMarkdown(); });
 
-  /* ------------------------------------------------------------ math (optional, needs network) */
-  function renderMath() {
-    if (!window.katex) return;
-    for (const element of $$('.equation-tex[data-latex]')) {
+  /* ------------------------------------------------------------ offline math */
+  // Keep one exact source string for notes, search and chat. KaTeX's visual and
+  // accessible representations both contain text and must not be copied twice.
+  const mathTokens = /\x60{3}[\s\S]*?\x60{3}|\x60[^\x60\n]*\x60|\\\[([\s\S]+?)\\\]|\\\(([\s\S]+?)\\\)|(?<!\\)\$\$([\s\S]+?)\$\$|(?<![\\$])\$((?:\\\$|[^$\n])+?)\$(?!\$)/g;
+
+  function typeset(source, tex, display) {
+    if (!window.katex || !tex.trim()) return null;
+    const options = { displayMode: display, throwOnError: true, trust: false, maxExpand: 1000, maxSize: 30 };
+    const draw = expression => {
       const target = node('span');
-      try {
-        window.katex.render(element.dataset.latex, target, { displayMode: true, throwOnError: true });
-        $('code', element)?.replaceWith(target);
-      } catch { /* keep the LaTeX source */ }
-    }
-    const pattern = /\$([^$\n]{1,300}?)\$/g;
-    for (const part of $$('.sheet .original, .sheet .translation')) {
-      for (const textNode of textNodes(part)) {
-        if (!textNode.data.includes('$') || textNode.parentElement.closest('mark')) continue;
-        const pieces = [];
-        let last = 0;
-        for (const match of textNode.data.matchAll(pattern)) {
-          if (!/[\\^_{}=]/.test(match[1]) && !/^[A-Za-z]$/.test(match[1].trim())) continue;
-          const target = node('span');
-          try { window.katex.render(match[1], target, { throwOnError: true }); } catch { continue; }
-          pieces.push(textNode.data.slice(last, match.index), target);
-          last = match.index + match[0].length;
-        }
-        if (!pieces.length) continue;
-        pieces.push(textNode.data.slice(last));
-        textNode.replaceWith(...pieces);
+      window.katex.render(expression, target, options);
+      return target;
+    };
+    const lines = node('span', { className: 'math-lines' });
+    // A comma followed by an explicit wide space often separates two equations.
+    // Allow the browser to wrap there, without splitting a matrix or a group.
+    const clauses = display && !/\\begin\b/.test(tex) ? tex.split(/(?<=,)\s*\\q{1,2}uad\b\s*/) : [tex];
+    try {
+      if (clauses.length > 1) {
+        try { lines.append(...clauses.map(draw)); }
+        catch { lines.append(draw(tex)); }
+      } else {
+        lines.append(draw(tex));
       }
+    } catch { return null; }
+    return node('span', { className: display ? 'reader-math display' : 'reader-math' },
+      node('span', { className: 'math-source', hidden: true }, source), lines);
+  }
+
+  function renderMathIn(element) {
+    for (const text of textNodes(element)) {
+      if (text.parentElement.closest('.reader-math, code, pre, textarea, script, style, svg')) continue;
+      const pieces = [];
+      let last = 0;
+      for (const match of text.data.matchAll(mathTokens)) {
+        const [raw, bracket, paren, double, single] = match;
+        const tex = bracket ?? paren ?? double ?? single;
+        if (!tex || (single && (/^\s|\s$/.test(single) || /^\d[\d,.]*\s+[A-Za-z]/.test(single)))) continue;
+        const math = typeset(raw, tex, Boolean(bracket || double));
+        if (!math) continue;
+        pieces.push(text.data.slice(last, match.index), math);
+        last = match.index + raw.length;
+      }
+      if (pieces.length) text.replaceWith(...pieces, text.data.slice(last));
     }
   }
-  function loadMath() {
-    if (!data.hasMath || agentHosted) return;
-    const base = 'https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/';
-    document.head.append(node('link', { rel: 'stylesheet', href: `${base}katex.min.css` }));
-    const script = node('script', { src: `${base}katex.min.js`, async: true });
-    script.addEventListener('load', renderMath);
-    document.head.append(script);
+
+  function renderMath() {
+    for (const element of $$('.equation-tex[data-latex]')) {
+      const raw = element.dataset.latex;
+      const tex = raw.trim();
+      const token = [...tex.matchAll(mathTokens)][0];
+      const body = token?.[0] === tex ? token.slice(1).find(Boolean) : tex;
+      const math = body && typeset(raw, body, true);
+      if (math) $('code', element)?.replaceWith(math);
+    }
+    for (const part of $$('.sheet, #panel-overview, #panel-close, #panel-visuals')) renderMathIn(part);
   }
 
   /* ------------------------------------------------------------ keyboard */
@@ -1328,7 +1363,7 @@
 
   /* ------------------------------------------------------------ shared API for reader_study.js */
   window.NatureReader = Object.freeze({
-    data, blocks, order, orderIndex, sections, store, paperKey, node, uiSpan, L, sourceLabel, plainText,
+    data, blocks, order, orderIndex, sections, store, paperKey, node, uiSpan, L, sourceLabel, plainText, renderMathIn,
     selectTab, closeSheet, setFocus, goTo, showToast, copyText, download, citation, citeShort, askAbout, isSplit, agentHosted,
     language: () => language,
     currentBlock: () => selectedBlock ?? spyBlock,
@@ -1345,12 +1380,12 @@
   setSplit(settings.split);
   setFocus(Boolean(settings.focus) && isSplit());
   applyOptions();
+  renderMath();
   highlights.load();
   setLanguage(settings.language || 'bi', false);
   showClose(closeIds[0], false);
   reviews.paint();
   notes.render();
-  loadMath();
 
   const initial = sourceId(location.hash);
   if (initial) requestAnimationFrame(() => goTo(initial, { updateAddress: false }));

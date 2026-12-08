@@ -1,15 +1,47 @@
-# 启动 Agent 问答
+# 边读边问
 
-先用 `render_reader.py` 生成带聊天面板的 HTML，然后确认 `codex login status` 显示已登录。未登录时可运行 `codex login`。本机 Codex CLI 通过 App Server 流式回答。
+## 在读者电脑上启动
+
+先用当前版本重新生成旧 HTML。在 Skill 目录运行下列命令，将文件路径替换为实际路径。默认地址是 `http://127.0.0.1:8765/`，以终端输出为准。端口冲突可加 `--port 8770`。保持终端运行。
 
 ```sh
-python scripts/serve_reader.py --reader "<browser-reader.html>"
+python scripts/serve_reader.py --reader "reader.html"
 ```
 
-脚本路径相对本 Skill。打开终端打印的本地地址，默认是 `http://127.0.0.1:8765/`。端口已占用时可传 `--port`，CLI 未加入 PATH 时可传 `--codex` 指定可执行文件。给用户打开或链接生成的本地地址。
+服务会列出找到的 Codex CLI 和 Claude Code，以及已配置的模型。用右栏「边读边问」选择。可用 `--default local` 等参数指定初始选项。没有对应账号时不会自动转发到其他模型。直接双击 HTML 仍可离线阅读，在线问答需要本机服务。云端 Agent 或 Cowork 如无法持续监听读者电脑的端口，可先交付 HTML，再在读者电脑上启动此服务。
 
-在正文中选中一个段落内的文字，点浮层里的「问 Agent」。已有高亮的菜单也可提问。右栏会显示引文和段落编号，点编号可回到原文。聊天框可以移除引文、附上当前段、继续追问或停止回复。发送前用户能看到要附上的引文。发送时，Codex 收到题名、问题、引文和最近四轮已完成的问答。聊天记录保留在当前页面会话中。
+## 模型接入
 
-文件版仍可离线阅读。本地 Agent 服务只提供选中的阅读器页面，只监听回环地址。Agent 版公式显示 LaTeX 源码，笔记按该本地地址保存。想沿用文件版笔记时，可在旧页导出 JSON，再用 Agent 版的笔记面板导入。
+- **Codex**（`codex`）需要登录 Codex CLI，运行 `codex login status` 检查。支持 `--codex` 指定可执行文件。
+- **Claude Code**（`claude-code`）需要在本机登录，使用支持 `--safe-mode`、流式 JSON 输入输出的近期命令行版本。支持 `--claude` 指定可执行文件。仅安装 Claude 桌面端或给它上传 Skill 不会建立这个连接。
+- **模型 API** 按下表在启动服务的终端配置环境变量。模型编号按账号可用列表填写。密钥保存在服务端环境中，不进入 HTML。API 使用量按相应服务计费。
+- **本地模型** 先在 Ollama、LM Studio 等服务中加载模型，开启兼容 OpenAI Chat Completions 的接口。地址只允许本机回环。选择本地端点时也请核实它实际运行的模型和数据去向。
 
-写作拆解面板的“让 Agent 拆解”会附上整节原文（超过 2400 字时截断并提示）和固定的拆解提问；相关文献的“让 Agent 类比”会把候选文献的题名和摘要放进问题、附上本文首段。两者都只是预填问题，发送前可修改。Agent 版也能联网检索 OpenAlex（页面的 CSP 只额外放行 `https://api.openalex.org`）。
+| 选项 | 模型编号变量 | 凭据 |
+| --- | --- | --- |
+| Claude API（claude） | `READER_ANTHROPIC_MODEL` | `ANTHROPIC_API_KEY` |
+| Gemini（gemini） | `READER_GEMINI_MODEL` | `GEMINI_API_KEY` |
+| DeepSeek（deepseek） | `READER_DEEPSEEK_MODEL` | `DEEPSEEK_API_KEY` |
+| OpenAI（openai） | `READER_OPENAI_MODEL` | `OPENAI_API_KEY` |
+| 本地（local） | `READER_LOCAL_MODEL` | 可选 `READER_LOCAL_KEY` |
+
+PowerShell 示例，模型名换成本机实际加载的名称。Ollama 默认使用下方地址，LM Studio 常用 `http://127.0.0.1:1234/v1`。macOS 和 Linux 用 `export 变量名=值`。改动配置后重启服务并刷新。每类 API 显示一个配置好的模型。
+
+```powershell
+$env:READER_LOCAL_MODEL = "本机模型名"
+$env:READER_LOCAL_BASE = "http://127.0.0.1:11434/v1"
+python scripts/serve_reader.py --reader "reader.html" --default local
+```
+
+图片需要模型支持视觉输入。DeepSeek 默认只发送文字，确认所选型号和接口都支持图片后可设 `READER_DEEPSEEK_VISION=1`。其他 API 和本地模型默认允许提交图片。若模型只读文本，将对应的模型变量末尾 `_MODEL` 改为 `_VISION` 作为另一个变量名，值设为 `0`，如 `READER_LOCAL_VISION=0`。纯文本模式会拦住带图问题，用户可以换模型或移除图片。CLI 的看图能力取决于实际登录和模型。
+
+## 带上引文、图片和文件
+
+1. 选中一段原文点「提问」，或直接打开「边读边问」。点击「添加附件」、拖入文件，或在输入框粘贴截图。可以把原文、截图和另一篇论文一起比较。
+2. 展开预览，检查将发送的图片或删改文字。支持 PNG、JPEG、WebP，图片转成最长边不超过 2400 像素的 JPEG。DOCX 读取正文和表格文字。也支持 TXT、Markdown、CSV、TSV、TeX、JSON、LOG、PY、BibTeX、RIS。
+3. PDF 需要在运行服务的 Python 环境安装 `python -m pip install "pymupdf>=1.24"`。默认只读文字，按 PDF 文件页序选页，例如 `2,4-6`。扫描件、公式或图表可勾选「按图片读」再点「读取」。重新读取会重置该文件的预览编辑。每份 PDF 一次最多提取 200 页文字或 6 页图像。无文字页会提示。
+4. 每次最多 6 个文件，每个原文件最多 16 MiB。发送内容合计最多 6 万个字符和 6 张图片，处理后的图片合计最多 12 MiB。单份长文预览会标出截取，模型上下文较小时可进一步缩短。
+5. 发送时会附上题名、问题、当前引文、仍在列表中的附件和该模型最近四轮已完成问答的文字（每段回答最多保留前 2500 字）。附件在后续提问中会重复发送，包括切换模型后仍留在列表中的附件。移除后不再附带原文件内容，先前回答仍可能提及它。需要彻底隔开上下文时先点「清空对话」。
+6. 文件预览在本机处理。问答服务不建附件库，Codex 图片临时文件随本次请求清理。发送后，所选服务或 CLI 可能按自己的规则记录或保留数据。清空本页不会删除服务商记录。分享前确认有权发送材料。不要把密钥填进聊天框。
+
+页面仅在当前会话保留聊天。笔记和收藏按浏览器存储范围区分，换地址前分别备份。写作拆解和相似文献可以预填问题，发送前可编辑。相关文献检索会联系 OpenAlex。公式和字体已内置，回答结束后自动排版。选中公式提问时会附上原始 LaTeX。

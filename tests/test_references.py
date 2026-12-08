@@ -33,6 +33,14 @@ class ReferenceTests(unittest.TestCase):
         self.assertEqual(part.count('data-cites='), 3)
         self.assertIn("S002", refs["2"]["citedBy"])
 
+    def test_glossary_preserves_math_delimiters_and_variable_names(self):
+        self.source["glossary"] = [{"term":"Doppler", "translation":"多普勒"}]
+        self.block["original_text"] = r"See \(\mathrm{Doppler}[1]\) and Doppler [2]."
+        part, _ = self.render()
+        self.assertIn(r"\(\mathrm{Doppler}[1]\)", part)
+        self.assertIn('class="term"', part)
+        self.assertIn('data-cites="2"', part)
+
     def test_export_keeps_structured_names_and_separates_legacy_volume(self):
         self.guide["references"][0].update(venue="Example · 39(1), 131–149", language="zh",
             english={"title": "Official", "venue": "Journal", "authors": [{"family": "Li", "given": "Ming"}]})

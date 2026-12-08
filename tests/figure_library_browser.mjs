@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import {checkChat} from './chat_browser.mjs';
+import {checkMath} from './math_browser.mjs';
 import { tmpdir } from 'node:os';
 import { once } from 'node:events';
 import { spawn, execFileSync } from 'node:child_process';
@@ -94,6 +96,7 @@ try {
   const count=async n=>wait('document.querySelectorAll(".fg-card").length==='+n);
   const saved=async n=>wait('!document.querySelector("#figure-detail").open && document.querySelector("#figure-library-open").innerText.endsWith("'+n+'")');
   await go(url('reader.html'));
+  await checkMath({evaluate,call,size,wait},'offline');
   // Exercise real browser downloads in the disposable profile. Capture clipboard
   // payloads in the page so the test never replaces the user's clipboard.
   await call('Browser.setDownloadBehavior',{behavior:'allow',downloadPath:scratch});
@@ -223,6 +226,7 @@ try {
   await wait('document.querySelector(".fg-status").textContent.includes("Import failed")');await count(4);
   await imp('');await wait('document.querySelector(".fg-status").textContent.includes("Imported 1")');await count(5);
   console.log('Mobile English dark mode, remove, backup, safe restore and duplicate handling passed.');
+  await checkChat({root,scratch,go,click,fill,wait,evaluate,size,call});
   assert.deepEqual(errors,[]);
 } finally {
   if (socket) socket.close();
