@@ -224,6 +224,25 @@
     .equation-tex code { font-family: var(--mono); font-size: .84em; white-space: pre-wrap; }
     .equation-number { font-family: var(--serif); color: var(--muted); white-space: nowrap; }
     .equation-image { display: block; max-width: 100%; margin: 6px auto 0; }
+    /* Word formulas: SVG redrawn from the preview Word stores with each MathType object.
+       Sized in em so they follow the reader's text size and the theme's ink colour. */
+    .word-math { display: inline-block; line-height: 0; color: var(--ink); }
+    .word-math svg { display: inline-block; overflow: visible; }
+    .word-math-wrap { white-space: nowrap; }
+    .word-math-wrap.display { display: block; max-width: 100%; overflow-x: auto; overflow-y: hidden; padding-block: 4px; text-align: center; }
+    .word-math.display { font-size: 1.04em; }
+    .word-math.missing { line-height: inherit; color: var(--major); font-size: .82em; }
+    .word-equation { overflow-x: auto; }
+    .expand-table, .expanded-table > button { margin: .4em 0; padding: .4em .8em; border: 1px solid var(--line-2); border-radius: 6px; color: inherit; background: var(--panel); cursor: pointer; }
+    dialog.expanded-table { width: min(94vw,1200px); max-width: 96vw; max-height: 90vh; background: var(--panel); color: inherit; padding: 1rem; }
+    .expanded-table .word-table { max-height: 74vh; overflow: auto; }
+    .expanded-table .word-table th { position: sticky; top: 0; }
+    .word-table { max-width: 100%; overflow-x: auto; margin: 2px 0; }
+    .word-table table { width: 100%; border-collapse: collapse; font: .88em/1.5 var(--ui); white-space: normal; }
+    .word-table th, .word-table td { padding: 6px 9px; border: 1px solid var(--line-2); vertical-align: middle; text-align: center; }
+    .word-table th { background: var(--panel); font-weight: 700; }
+    .word-table tbody tr:nth-child(even) td { background: color-mix(in srgb, var(--panel) 55%, transparent); }
+    .source-table .bi-pair:has(.word-table) { padding: 6px; }
     .low-confidence { display: inline-block; margin-inline-start: 6px; padding: 0 7px; border-radius: var(--pill); background: color-mix(in srgb, var(--minor) 16%, transparent); color: var(--minor); font-size: .66rem; font-weight: 700; }
 
     .term { text-decoration: underline dotted color-mix(in srgb, var(--accent) 65%, transparent); text-decoration-thickness: 1.5px; text-underline-offset: .24em; cursor: help; }
@@ -2950,6 +2969,30 @@ SOFTWARE.
       showToast(L(`上次读到 ${sourceLabel(last)}`, `Last time you stopped at ${sourceLabel(last)}`),
         { label: L('接着读', 'Continue'), run: () => goTo(last, { updateAddress: false }) }, 9000);
     }
+  }
+  const tables = $$('.source-block .word-table');
+  if (tables.length) {
+    const dialog = document.createElement('dialog');
+    dialog.className = 'expanded-table';
+    dialog.setAttribute('aria-label', L('放大表格', 'Expanded table'));
+    const close = document.createElement('button');
+    close.type = 'button';
+    close.textContent = L('关闭', 'Close');
+    close.onclick = () => dialog.close();
+    dialog.append(close);
+    document.body.append(dialog);
+    dialog.addEventListener('close', () => dialog.replaceChildren(close));
+    tables.forEach(table => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'expand-table';
+      button.textContent = L('放大表格', 'Expand table');
+      button.onclick = () => {
+        dialog.replaceChildren(close, table.cloneNode(true));
+        dialog.showModal();
+      };
+      table.before(button);
+    });
   }
   requestAnimationFrame(updateSpy);
 })();

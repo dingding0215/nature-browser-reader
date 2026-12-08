@@ -10,6 +10,8 @@ from pathlib import Path
 import re
 from urllib.parse import quote
 
+from word_math import TOKEN_RE, math_html
+
 from reader_references import References, author_records, export_fields
 
 
@@ -344,7 +346,15 @@ def render_equation(block, equations):
     number_html = f'<span class="equation-number">({escape(number)})</span>' if number else '<span></span>'
     crop = image_data(field(entry, "image_path"), Figures.root_for_equations) if entry else ""
     image = f'<img class="equation-image" src="{crop}" alt="Equation {escape(number or block_id)}">' if crop else ""
-    note = paragraph(label(block["translation"], ""), "translation-note") if block["translation"] else ""
+    note = paragraph(label(block["translation"], ""), "translation-note") if block["translation"] and not TOKEN_RE.search(block["translation"]) else ""
+    if TOKEN_RE.search(latex):
+        drawn = with_word_math(escape(latex), display=True)
+        return (
+            f'<section class="source-block source-equation" id="block-{block_id}" data-source-block="{block_id}" data-page="{block.get("page") or ""}">'
+            f'{block_actions(block)}'
+            f'<div class="equation-row" id="source-{block_id}" tabindex="-1"><div class="equation-tex word-equation">{drawn}{flag}</div>{number_html}</div>'
+            f'{note}</section>'
+        )
     return (
         f'<section class="source-block source-equation" id="block-{block_id}" data-source-block="{block_id}" data-page="{block.get("page") or ""}">'
         f'{block_actions(block)}'
@@ -353,13 +363,70 @@ def render_equation(block, equations):
     )
 
 
+WORD_MATH = {}
+PLAN = {}
+
+
+def with_word_math(markup, display=False):
+    """Swap ⟦M0001⟧ tokens for the formula drawn from the Word preview."""
+    def swap(match):
+        entry = WORD_MATH.get(match[1])
+        html = math_html(entry, display) if entry else ""
+        if not html:
+            return f'<span class="word-math missing" title="{escape(match[1])}">{ui("［公式未能转换，请看原文］", "[formula not converted; see the original]")}</span>'
+        token = escape(match[0])
+        readable = escape(f"[公式 {entry.get('alt') or match[1]}]")
+        return f'<span class="reader-math word-math-wrap{" display" if display else ""}"><span class="math-source" hidden>{readable}</span><span class="math-lines">{html}</span></span>'
+    return TOKEN_RE.sub(swap, markup)
+
+
+def clip_tokens(text, size):
+    """Shorten text without cutting a ⟦M0001⟧ marker or a $...$ formula in half."""
+    if len(text) <= size:
+        return text
+    cut = size
+    for match in re.finditer(r"\u27e6[^\u27e7]*\u27e7|\$[^$\n]+\$", text):
+        if match.start() < cut < match.end():
+            cut = match.end()
+            break
+    return text[:cut]
+
+
+def render_table(block):
+    rows = block.get("rows")
+    if not isinstance(rows, list) or not rows or not all(isinstance(r, list) for r in rows):
+        return ""
+    # Header rows: the first row plus any row a header cell spans into.
+    header = 1
+    for cell in rows[0]:
+        if isinstance(cell, dict) and type(cell.get("rowspan")) is int:
+            header = max(header, min(cell["rowspan"], len(rows) - 1, 6))
+    out = []
+    for i, row in enumerate(rows[:400]):
+        cells = []
+        for cell in row[:60]:
+            if not isinstance(cell, dict):
+                continue
+            tag = "th" if i < header else "td"
+            span = "".join(f' {k}="{int(cell[k])}"' for k in ("colspan", "rowspan")
+                           if type(cell.get(k)) is int and 1 < cell[k] < 200)
+            text = escape(str(cell.get("text", ""))).replace("\n", "<br>")
+            cells.append(f"<{tag}{span}>{with_word_math(text)}</{tag}>")
+        out.append("<tr>" + "".join(cells) + "</tr>")
+    head, body = "".join(out[:header]), "".join(out[header:])
+    return f'<div class="word-table" role="region" tabindex="0"><table><thead>{head}</thead><tbody>{body}</tbody></table></div>'
+
+
 def render_block(block, glossary, figures, equations, references):
     block_id = block["id"]
     kind = block.get("type") or "paragraph"
     if kind == "equation":
         return render_equation(block, equations)
-    original = references.annotate(block["original_text"], block_id, glossary, True) or ui("这段原文没有提取到。", "The original text of this passage is missing.")
-    translation = references.annotate(block["translation"], block_id, glossary, False)
+    original = with_word_math(references.annotate(block["original_text"], block_id, glossary, True)) or ui("这段原文没有提取到。", "The original text of this passage is missing.")
+    translation = with_word_math(references.annotate(block["translation"], block_id, glossary, False))
+    table = render_table(block) if kind in ("table", "table_row") else ""
+    if table:
+        original = table
     page = block.get("page") or ""
     css = {"heading": "source-heading", "caption": "source-caption", "table": "source-table",
            "table_row": "source-table", "note": "source-note"}.get(kind, "source-paragraph")
@@ -483,12 +550,17 @@ def render_close_read(guide, blocks, ordered, references):
         title = localized(record.get("title"), f"{context} title", optional=True)
         body = localized(record.get("body"), f"{context} body", optional=True)
         example = analogy(localized(record.get("analogy"), f"{context} analogy", optional=True))
-        text = paragraph(body) or empty("这段没有单独讲解，可以选中原文点「提问」。", "No explanation for this passage. Select text and choose Ask.")
+        if not any(body.values()) and PLAN.get("depth", {}).get(block_id) == "ask":
+            label_zh = PLAN.get("mode_label", "当前").split("：")[0]
+            text = empty(f"按「{label_zh}」方案，这段没有预先写讲解。选中原文点「提问」，就能现问。",
+                         "This reading plan leaves this passage for later. Select text and choose Ask.")
+        else:
+            text = paragraph(body) or empty("这段没有单独讲解，可以选中原文点「提问」。", "No explanation for this passage. Select text and choose Ask.")
         excerpt = ""
         if (block["original_text"] or block["translation"]) and block.get("type") not in {"heading", "equation"}:
-            short = label(block["translation"][:400], block["original_text"][:600])
+            short = label(clip_tokens(block["translation"], 400), clip_tokens(block["original_text"], 600))
             parts = "".join(
-                f'<span data-content-lang="{lang if all(short.values()) else "both"}" lang="{lang}">{references.annotate(text, block_id, None, lang == "en")}</span>'
+                f'<span data-content-lang="{lang if all(short.values()) else "both"}" lang="{lang}">{with_word_math(references.annotate(text, block_id, None, lang == "en"))}</span>'
                 for lang, text in short.items() if text
             )
             excerpt = f'<div class="excerpt" title="点击展开 / Click to expand">{parts}</div>'
@@ -1156,6 +1228,10 @@ def render_reader(source_map, guide, source_root=None, shelf_url="", badge="PAPE
     if source_root is not None:
         source_root = source_root.resolve()
     Figures.root_for_equations = source_root
+    WORD_MATH.clear()
+    for key, entry in (source_map.get("math") or {}).items():
+        if isinstance(key, str) and isinstance(entry, dict):
+            WORD_MATH[key] = entry
     blocks = source_blocks(source_map)
     ordered = list(blocks.values())
     if all(type(block.get("order")) is int for block in ordered):
@@ -1246,10 +1322,46 @@ def render_reader(source_map, guide, source_root=None, shelf_url="", badge="PAPE
     return PLACEHOLDER.sub(lambda match: content[match[1]], template)
 
 
+def check_plan_coverage(plan, guide):
+    records = guide.get("close_read", {})
+    if not isinstance(records, dict):
+        raise ValueError("close_read must be an object keyed by source ID")
+    gaps = []
+    for key, depth in (plan.get("depth") or {}).items():
+        fields = ("body", "analogy") if depth == "full" else ("body",) if depth == "brief" else ()
+        record = records.get(key, {}) if isinstance(records.get(key, {}), dict) else {}
+        missing = [k for k in fields if not any(localized(record.get(k), f"close_read {key} {k}", optional=True).values())]
+        if missing:
+            gaps.append(key + " (" + ", ".join(missing) + ")")
+    if gaps:
+        raise ValueError("按阅读计划还有段落没写讲解，请补齐 guide.json 的 close_read 后重新生成。缺项 " + ", ".join(gaps))
+
+
+def check_paragraph_coverage(source, guide):
+    records = guide.get("close_read", {})
+    if not isinstance(records, dict):
+        raise ValueError("close_read must be an object keyed by source ID")
+    gaps = []
+    for key, block in source_blocks(source).items():
+        if (block.get("type") or "paragraph") not in {"paragraph", "text"} or not block["original_text"]:
+            continue
+        record = records.get(key, {})
+        if not isinstance(record, dict):
+            raise ValueError(f"close_read {key} must be an object")
+        missing = [k for k in ("body", "analogy") if not any(localized(
+            record.get(k), f"close_read {key} {k}", optional=True).values())]
+        if missing:
+            gaps.append(key + " (" + ", ".join(missing) + ")")
+    if gaps:
+        raise ValueError("逐段精读未完成，请补齐 guide.json 的 close_read 后重新生成。缺项 " + ", ".join(gaps))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--source-map", type=Path, required=True)
     parser.add_argument("--guide", type=Path, required=True)
+    parser.add_argument("--plan", type=Path, help="reading plan from depth_plan.py; only its passages must be explained")
+    parser.add_argument("--partial-close-read", action="store_true", help="Allow explicitly requested excerpts or quick previews with incomplete paragraph explanations")
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--shelf-url", default="", help="link for the 返回书架 button, e.g. index.html")
     parser.add_argument("--badge", default="PAPER READER", help="text of the badge in the top bar")
@@ -1260,8 +1372,20 @@ def main():
     if args.output.resolve() in {args.source_map.resolve(), args.guide.resolve(), TEMPLATE, SCRIPT, AGENT_SCRIPT, STUDY_SCRIPT}:
         parser.error("--output must be a separate file")
     try:
+        source, guide = read_object(args.source_map), read_object(args.guide)
+        PLAN.clear()
+        if args.plan:
+            PLAN.update(read_object(args.plan))
+            if PLAN.get("format") != "nature-browser-reader-plan":
+                raise ValueError(f"{args.plan.name} is not a reading plan from depth_plan.py")
+        if args.partial_close_read:
+            pass
+        elif PLAN:
+            check_plan_coverage(PLAN, guide)
+        else:
+            check_paragraph_coverage(source, guide)
         html = render_reader(
-            read_object(args.source_map), read_object(args.guide), args.source_map.resolve().parent,
+            source, guide, args.source_map.resolve().parent,
             shelf_url=args.shelf_url, badge=args.badge,
         )
         args.output.parent.mkdir(parents=True, exist_ok=True)

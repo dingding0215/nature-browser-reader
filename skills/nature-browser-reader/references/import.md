@@ -7,7 +7,35 @@ python -m pip install "pymupdf>=1.24"
 python scripts/import_paper.py paper.pdf --out work
 ```
 
-只有 PDF 需要 PyMuPDF。也可以读取 DOCX 正文与表格文字、UTF-8 或 GB18030 的 TXT、Markdown 等文本。若环境不允许安装依赖，使用宿主已有的文档读取工具，按下方字段整理。链接只读取可访问的内容，粘贴的节选可先保存为文本。
+只有 PDF 需要 PyMuPDF。也可以读取 DOCX、UTF-8 或 GB18030 的 TXT、Markdown 等文本。
+
+## Word 稿里的公式和表格
+
+DOCX 导入只用 Python 标准库，不需要 Office。
+
+- **MathType / 公式编辑器 3.0 对象**　Word 在每个对象旁存了一张 WMF 预览。`word_math.py` 逐条重放其中的文字和线条，写成 SVG，每个字符留在原来的位置和字号，上下标、横线、大括号不会挤在一起。旧做法把 WMF 画进固定大小的位图再缩放，字形被拉伸、重叠，所以会「乱码」。SVG 按 em 定尺寸，跟着阅读器字号缩放，夜间主题下自动变成浅色。Symbol、MT Extra 等旧数学字体里的字符按对应的 Unicode 换掉，不依赖读者电脑上装没装 MathType 字体。少数含位图的预览转不了，会原样存成图片并在导入时列出编号。
+- **Word 自带公式（OMML）**　转成 LaTeX，由内置 KaTeX 排版，可以复制。
+- **表格**　保留行列、横向合并（gridSpan）和纵向合并（vMerge），首行和被首行跨入的行作表头。
+- **正文图片**　抽出到 `media/`，按出现位置放进 `figures`。
+
+正文里的 MathType 公式记作 `⟦M0001⟧` 这样的标记，图形数据存在 `source_map.json` 的 `math` 字段。整段只有公式的段落成为 `equation` 块，行尾 `(12)` 之类的编号进 `equation_number`。翻译时标记要原样留在译文对应的位置，`translate_blocks.py` 会提醒漏掉的段。阅读器里复制或带公式提问时，标记换成一行可读的文字，例如 `[公式 a^{2} + b^{2} = c^{2}]`。
+
+先检查公式能不能转：
+
+```sh
+python scripts/word_math.py preview paper.docx check
+```
+
+打开 `check/index.html`，每个公式放在「率 … ，」之间显示一遍，可以和 Word 对照基线、上下标和字号。
+
+**已有的阅读器公式乱码时**，不必重新导入。`attach` 按段落文字把公式和表格结构补回已有的映射，段落 ID、顺序、译文和读者笔记都不变；整段公式插在原段之后，编号如 `S0045-E1`。
+
+```sh
+python scripts/word_math.py attach 原稿.docx --source-map work/source_map.json --output work/source_map.word.json
+python scripts/render_reader.py --source-map work/source_map.word.json --guide work/guide.json --output work/reader.html
+```
+
+它会列出译文里还没有公式标记的段落。这些段落的中文不缺内容，只是公式位置是空的；需要时加 `--clear-stale-translations` 清空它们，再用 `translate_blocks.py` 补译。若环境不允许安装依赖，使用宿主已有的文档读取工具，按下方字段整理。链接只读取可访问的内容，粘贴的节选可先保存为文本。
 
 ## 从提取稿到双语正文
 

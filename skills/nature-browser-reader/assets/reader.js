@@ -1412,5 +1412,29 @@
         { label: L('接着读', 'Continue'), run: () => goTo(last, { updateAddress: false }) }, 9000);
     }
   }
+  const tables = $$('.source-block .word-table');
+  if (tables.length) {
+    const dialog = document.createElement('dialog');
+    dialog.className = 'expanded-table';
+    dialog.setAttribute('aria-label', L('放大表格', 'Expanded table'));
+    const close = document.createElement('button');
+    close.type = 'button';
+    close.textContent = L('关闭', 'Close');
+    close.onclick = () => dialog.close();
+    dialog.append(close);
+    document.body.append(dialog);
+    dialog.addEventListener('close', () => dialog.replaceChildren(close));
+    tables.forEach(table => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'expand-table';
+      button.textContent = L('放大表格', 'Expand table');
+      button.onclick = () => {
+        dialog.replaceChildren(close, table.cloneNode(true));
+        dialog.showModal();
+      };
+      table.before(button);
+    });
+  }
   requestAnimationFrame(updateSpy);
 })();

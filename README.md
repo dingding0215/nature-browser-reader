@@ -6,7 +6,7 @@ A browser-based paper reader with optional Chinese–English translation, source
 
 ## 下载与安装
 
-要试用主分支里的文献库、划线翻译和模型分工，可[下载主分支源码 ZIP](https://github.com/dingding0215/nature-browser-reader/archive/refs/heads/main.zip)。解压后打开 `demo/index.html` 即可试读。安装时将 `skills/nature-browser-reader/` 放入下方列出的本地技能目录。
+v5.2.0 支持按阅读用途安排逐段讲解，并改进了 Word 公式和表格显示。旧网页需要重新生成。
 
 | 想做什么 | 下载已发布版本 | 打开方式 |
 | --- | --- | --- |
@@ -22,6 +22,14 @@ A browser-based paper reader with optional Chinese–English translation, source
 用浏览器打开完整版或仓库中的 `demo/index.html`。书架里有一篇虚构的水下机器人案例。示例包含双语导览、现实情境类比、图表、公式和审稿要点。
 
 导览和逐段精读默认面向第一次接触这个领域的读者。先用常用词讲清动机和做法，再给专业词，并用一个能对回原文的生活场景解释机制。
+
+## 开始前先选怎么读
+
+生成前可选泛读、通读、精读、复现、审稿或学习写法，也可以指定章节。想让每个正文段落都有解释和类比，请选逐段精读。详见[按需讲解](skills/nature-browser-reader/references/depth-plan.md)。
+
+## Word 公式与表格
+
+新版从受支持的 MathType 矢量预览中恢复字形位置，将 Word 原生公式转为 LaTeX，并保留表格的合并单元格。宽表可以横向滚动或点「放大表格」。不同文档的公式格式有差异，请对照原稿核对复杂符号。已有阅读器的更新步骤见[导入说明](skills/nature-browser-reader/references/import.md)。
 
 ## 先选模型和翻译范围
 

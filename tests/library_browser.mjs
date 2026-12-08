@@ -19,6 +19,9 @@ def echo(q):
     yield dict(type='delta',text=q['target']+' translated '+q['text']+' <img src=x>')
 src=r.read_object(Path('demo/source_map.json'))
 src['paper'].update(title='Library paper B',title_zh='文献乙',doi='10.1234/second')
+next(b for b in src['blocks'] if b.get('type')=='table')['rows']=[
+    [dict(text='Group'),dict(text='Area')],
+    [dict(text='A',rowspan=2),dict(text='2 m²')],[dict(text='3 m²')]]
 for b in src['blocks']:b['translation']=''
 guide=r.read_object(Path('demo/guide.json'))
 guide.pop('citation_marks',None)
@@ -82,6 +85,11 @@ second.serve_forever()
     })()`);
     await fill('#library-kind','review');await wait('document.querySelector("#library-results").innerText.includes("old review migration")');
     await go(two+'/');await click('[data-set-language=zh]');
+    await tap('.expand-table');
+    await wait('document.querySelector(".expanded-table[open] td[rowspan]")?.rowSpan===2');
+    assert.ok(await evaluate('document.querySelector(".expanded-table").innerText.includes("2 m²")'));
+    await tap('.expanded-table > button');
+    await wait('!document.querySelector(".expanded-table").open');
     assert.ok(await evaluate('document.querySelector("#source-S002").getClientRects().length>0'));
     await click('#library-open');await wait('document.querySelectorAll("#library-paper option").length===3');
     await fill('#library-kind','review');await wait('document.querySelector("#library-results").innerText.includes("old review migration")');

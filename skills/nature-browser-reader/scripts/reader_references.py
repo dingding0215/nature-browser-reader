@@ -204,7 +204,7 @@ class References:
                 parts.extend((plain(text[start:match.start()]), escape(token)))
                 start = match.end()
                 continue
-            elif token[0] in SUPER and re.search(r"(?:^|[^\w])(?:mm|cm|km|m|s|h|kg|g|mol|Hz|Pa|[A-Za-z])$", text[:match.start()]):
+            elif token[0] in SUPER and re.search(r"(?:(?:^|[^\w])(?:mm|cm|km|m|s|h|kg|g|mol|Hz|Pa|[A-Za-z])|[\d⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺]\s*[A-Za-zµ°]{1,3}|[/·]\s*[A-Za-zµ]{1,3}|\d[⁻⁺]?|[⁻⁺])$", text[:match.start()]):
                 continue
             else:
                 keys = expand(token)

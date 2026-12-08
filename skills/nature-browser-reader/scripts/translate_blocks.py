@@ -72,7 +72,7 @@ def translate(source, groups, model, save):
         for key, value in result.items():
             records[key]["translation"] = value
             # Differences can be legitimate (e.g. a localized decimal separator). Flag for review.
-            tokens = r"\d+(?:\.\d+)?|\\[A-Za-z]+|[%±≤≥]|(?:\[[0-9, –-]+\])"
+            tokens = r"\d+(?:\.\d+)?|\\[A-Za-z]+|[%±≤≥]|(?:\[[0-9, –-]+\])|\u27e6[^\u27e7]+\u27e7"
             if Counter(re.findall(tokens, passages[key])) != Counter(re.findall(tokens, value)):
                 print(f"Review numbers, citations or notation: {key}")
         save(source)
