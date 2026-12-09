@@ -732,6 +732,31 @@ def writing_data(guide, blocks):
     return result or None
 
 
+def innovation_data(raw, items, blocks):
+    if raw is None:
+        return None  # Older guides still support interactive discussion.
+    if not isinstance(raw, dict):
+        raise ValueError("related.innovation must be an object")
+    refs = {x for item in items for x in (item["doi"], item["url"], item["title"]) if x}
+    result = {}
+    for group, keys in (("contributions", ("title", "body")),
+                        ("ideas", ("title", "gap", "transfer", "feasibility", "test", "limit", "question"))):
+        rows = result[group] = []
+        for n, entry in enumerate(objects(raw.get(group), group, required=True), 1):
+            ctx = f"related.innovation.{group}[{n}]"
+            row = {key: localized(entry.get(key), ctx + "." + key) for key in keys}
+            row["sources"] = [b["id"] for b in evidence(entry.get("sources"), blocks, ctx)]
+            if group == "ideas":
+                ref = field(entry, "reference")
+                if (refs or ref) and ref not in refs:
+                    raise ValueError(f"{ctx} needs a matching related paper DOI, URL or title")
+                row["reference"] = ref
+            rows.append(row)
+        if not rows:
+            raise ValueError(f"related.innovation needs {group}")
+    return result
+
+
 def related_data(guide, blocks):
     related = guide.get("related")
     if related is None:
@@ -773,6 +798,7 @@ def related_data(guide, blocks):
         "note": text_or_empty(related, "note", "related"),
         "source": field(related, "source"),
         "as_of": field(related, "as_of"),
+        "innovation": innovation_data(related.get("innovation"), items, blocks),
         "items": items,
     }
 
@@ -1356,11 +1382,65 @@ def check_paragraph_coverage(source, guide):
         raise ValueError("逐段精读未完成，请补齐 guide.json 的 close_read 后重新生成。缺项 " + ", ".join(gaps))
 
 
+def check_writing_coverage(source, guide):
+    """Require chapter cards and evidence from each substantive subsection."""
+    import re
+    rows = sorted(source["blocks"], key=lambda b: b.get("order", 0))
+    headings, owner, errors = {}, {}, []
+    parent = None
+    current = None
+    for b in rows:
+        key = b["id"]
+        if b.get("type") == "heading":
+            title = b.get("original_text", "").strip().lstrip("# ").strip()
+            if re.fullmatch(r"(?:\d+\.?\s*)?(参考文献|references|bibliography|致谢|acknowledg(?:e)?ments?|funding|author contributions|conflicts? of interest)\s*[:：]?", title, re.I) or b.get("writing_exclude_reason","").strip():
+                current = parent = None
+                continue
+            nested = int(b.get("level") or 1)>1 or re.match(r"^\d+(?:\.\d+)+\b",title)
+            if not nested or not parent:
+                parent = key
+            headings[key] = (parent,title)
+            current = key
+        elif current and b.get("type") in ("paragraph","table","equation","caption") and b.get("original_text","").strip():
+            owner[key] = current
+    if not headings:
+        raise ValueError("写法检查未找到正文标题。核对导入的 heading 和层级。")
+    sections = (guide.get("writing") or {}).get("sections") or []
+    cards = {s.get("id") for s in sections}
+    covered = set()
+    def filled(v):
+        if isinstance(v,dict):
+            return all(str(v.get(k) or '').strip() for k in ('zh','en'))
+        return isinstance(v,str) and bool(v.strip())
+    for s in sections:
+        sid=s.get("id")
+        if sid not in headings:
+            continue
+        for k in ("purpose","transition","reuse"):
+            if not filled(s.get(k)): errors.append(f"{sid} 缺 {k}")
+        if not s.get("moves"): errors.append(f"{sid} 缺 moves")
+        for i,m in enumerate(s.get("moves",[]),1):
+            for k in ("label","body","template"):
+                if not filled(m.get(k)): errors.append(f"{sid} 动作 {i} 缺 {k}")
+            inside={owner[x] for x in m.get("sources",[]) if x in owner and headings[owner[x]][0]==headings[sid][0]}
+            if not inside: errors.append(f"{sid} 动作 {i} 缺本章正文出处")
+            covered.update(inside)
+    required=set(owner.values())
+    for key,(top,title) in headings.items():
+        if key==top and key not in cards: errors.append(f"{key} {title} 缺章节卡")
+        if key in required and key not in covered: errors.append(f"{key} {title} 缺本节写法及出处")
+    if errors:
+        raise ValueError("逐节写法未完成，请补齐 writing.sections 并重新渲染：\n"+"\n".join(errors))
+    print(f"Writing: {len(cards)} cards, {len(required)} sections with text checked.")
+
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--source-map", type=Path, required=True)
     parser.add_argument("--guide", type=Path, required=True)
     parser.add_argument("--plan", type=Path, help="reading plan from depth_plan.py; only its passages must be explained")
+    parser.add_argument("--partial-writing", action="store_true", help="Only for explicitly limited or omitted writing analysis")
     parser.add_argument("--partial-close-read", action="store_true", help="Allow explicitly requested excerpts or quick previews with incomplete paragraph explanations")
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--shelf-url", default="", help="link for the 返回书架 button, e.g. index.html")
@@ -1384,6 +1464,10 @@ def main():
             check_plan_coverage(PLAN, guide)
         else:
             check_paragraph_coverage(source, guide)
+        if not args.partial_writing:
+            check_writing_coverage(source, guide)
+        else:
+            print("Partial writing analysis requested. Report omissions at delivery.")
         html = render_reader(
             source, guide, args.source_map.resolve().parent,
             shelf_url=args.shelf_url, badge=args.badge,

@@ -1114,6 +1114,10 @@
         "reuse": {
           "zh": "把局限写进验证计划里，而不是塞到文章最后，读者更容易接受。",
           "en": "Putting limits inside the validation plan, not at the very end, makes them easier to accept."
+        },
+        "transition": {
+          "zh": "末段回到证据范围，说明示例只展示切换逻辑，实测效果仍待验证。",
+          "en": "The closing paragraph limits the claim to the switching logic and leaves performance for validation."
         }
       }
     ]
@@ -1243,6 +1247,134 @@
           "S012"
         ]
       }
-    ]
+    ],
+    "innovation": {
+      "contributions": [
+        {
+          "title": {
+            "zh": "区分恢复回波与恢复更新",
+            "en": "Separate signal return from update acceptance"
+          },
+          "body": {
+            "zh": "虚构示例分别记录两个时刻，让读者看清等待有效观测的时间。示例没有实测精度结论。",
+            "en": "This fictional example logs both events to expose the waiting interval. It reports no measured accuracy gain."
+          },
+          "sources": [
+            "S007",
+            "S008",
+            "S012"
+          ]
+        }
+      ],
+      "ideas": [
+        {
+          "title": {
+            "zh": "用同一段记录做配对回放",
+            "en": "Pair replays"
+          },
+          "gap": {
+            "zh": "缺少可比较的失锁数据。",
+            "en": "No matched outage data."
+          },
+          "transfer": {
+            "zh": "借用同段对照，人工遮掉一段测速输入。",
+            "en": "Mask velocity in matched replays."
+          },
+          "feasibility": {
+            "zh": "有完整记录即可试。",
+            "en": "Feasible with intact logs."
+          },
+          "test": {
+            "zh": "比较遮挡和不遮挡的速度误差。",
+            "en": "Compare velocity error with and without masking."
+          },
+          "limit": {
+            "zh": "人工遮挡无法再现全部实测异常。",
+            "en": "Masking misses real faults."
+          },
+          "question": {
+            "zh": "怎样选遮挡时长？",
+            "en": "How should durations be sampled?"
+          },
+          "sources": [
+            "S006",
+            "S010"
+          ],
+          "reference": "10.1109/jsen.2020.3042902"
+        },
+        {
+          "title": {
+            "zh": "检验恢复等待时间",
+            "en": "Test recovery delay"
+          },
+          "gap": {
+            "zh": "首次观测可能被拒绝。",
+            "en": "First observations may be rejected."
+          },
+          "transfer": {
+            "zh": "借用仿真和实测分阶段验证。",
+            "en": "Stage simulation before field tests."
+          },
+          "feasibility": {
+            "zh": "需要带时间戳的接受记录。",
+            "en": "Requires timestamped decisions."
+          },
+          "test": {
+            "zh": "固定失锁时长，比较两种门限的等待时间和误接受率。",
+            "en": "Hold gap duration fixed and compare delay and false acceptance at two thresholds."
+          },
+          "limit": {
+            "zh": "误接受增加时不能只追求快。",
+            "en": "Reject speed gains at excessive false acceptance."
+          },
+          "question": {
+            "zh": "如何定误接受上限？",
+            "en": "What false acceptance is tolerable?"
+          },
+          "sources": [
+            "S007",
+            "S008",
+            "S011"
+          ],
+          "reference": "10.1109/tvt.2019.2910397"
+        },
+        {
+          "title": {
+            "zh": "同时检查短时与终点误差",
+            "en": "Track transient and final errors"
+          },
+          "gap": {
+            "zh": "终点误差可能掩盖短时漂移。",
+            "en": "Endpoint errors can hide drift."
+          },
+          "transfer": {
+            "zh": "同时报告速度和终点位置误差，再加恢复期峰值。",
+            "en": "Pair velocity and endpoint errors with peak recovery error."
+          },
+          "feasibility": {
+            "zh": "需要独立参考轨迹。",
+            "en": "Requires independent reference tracks."
+          },
+          "test": {
+            "zh": "与连续测速对照，按失锁长度分组。",
+            "en": "Compare against continuous updates by gap length."
+          },
+          "limit": {
+            "zh": "参考精度不足时只报告可分辨差异。",
+            "en": "Report only resolvable differences."
+          },
+          "question": {
+            "zh": "两个指标排序相反时如何取舍？",
+            "en": "What if the rankings conflict?"
+          },
+          "sources": [
+            "S010",
+            "S011",
+            "S012"
+          ],
+          "reference": "10.23919/oceans59106.2025.11245065"
+        }
+      ]
+    }
   }
 }

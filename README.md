@@ -6,7 +6,9 @@ A browser-based paper reader with optional Chinese–English translation, source
 
 ## 下载与安装
 
-v5.2.0 支持按阅读用途安排逐段讲解，并改进了 Word 公式和表格显示。旧网页需要重新生成。
+v5.2.1 在「同类」中新增「创新点凝练」。从本文贡献出发，对照相关研究，逐项查看研究缺口、可迁移的方法、所需数据、验证实验和可能失败的条件。点击讨论按钮可将材料带入提问框，编辑后自行发送。离线可复制讨论材料。候选方向仍需查新和验证。
+
+写法分析默认检查各正文章节的覆盖情况。本机翻译和问答支持断线重连，Windows 可按[服务配置](skills/nature-browser-reader/references/agent-chat.md)设置登录自启动。更新旧阅读器时，请让 Agent 补齐逐节写法与创新分析，重新生成页面并重启服务。
 
 | 想做什么 | 下载已发布版本 | 打开方式 |
 | --- | --- | --- |
@@ -15,7 +17,7 @@ v5.2.0 支持按阅读用途安排逐段讲解，并改进了 Word 公式和表�
 
 [查看版本说明和文件校验值](https://github.com/dingding0215/nature-browser-reader/releases/latest) · [各 Agent 安装位置](#用在自己的论文上)
 
-离线试读只需要浏览器。生成新论文阅读器需要能读写文件、运行 Python 的 Agent。边读边问需要另行启动本机服务。
+离线试读只需要浏览器。生成新论文阅读器需要能读写文件、运行 Python 的 Agent。边读边问需要已配置模型的本机服务。
 
 ## 试用
 

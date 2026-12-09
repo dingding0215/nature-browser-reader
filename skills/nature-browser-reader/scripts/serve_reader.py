@@ -364,6 +364,11 @@ class ReaderHandler(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.headers.get("Host") != self.server.host_header:
             self.reject(403, "origin")
+        elif self.path == "/api/session":
+            if self.headers.get("X-Reader-Probe") != "1" or self.headers.get("Origin", self.server.origin) != self.server.origin or self.headers.get("Sec-Fetch-Site","same-origin") != "same-origin":
+                self.reject(403, "origin")
+                return
+            self.respond(200, "application/json", json.dumps(self.server.connection).encode())
         elif self.server.library and re.fullmatch(r"/paper/[a-f0-9]{64}", self.path):
             try:
                 path = self.server.library.page(self.path.split("/")[-1])
@@ -477,6 +482,7 @@ def make_server(reader, port, answer, translators=None, library=None):
     server.library = library
     server.meta = meta
     server.policy = policy
+    server.connection = dict(session=token, models=public, translators=options)
     server.token = token
     server.models = models
     server.translators = translators
@@ -491,6 +497,8 @@ def main():
     parser.add_argument("--codex", help="Path to the Codex CLI executable if it is not on PATH")
     parser.add_argument("--claude", help="Path to the Claude Code executable if it is not on PATH")
     parser.add_argument("--default", help="Default provider ID, e.g. codex, claude-code, claude, gemini, deepseek, openai or local")
+    parser.add_argument("--chat-model", help="Codex model for reader questions only")
+    parser.add_argument("--chat-effort", help="Codex reasoning effort for reader questions only")
     parser.add_argument("--translation-provider", help="Preferred provider for selection translation, independent of chat")
     parser.add_argument("--translation-model", help="Exact model ID for the translation CLI")
     parser.add_argument("--translation-effort", help="Reasoning effort supported by the chosen translation CLI")
@@ -501,7 +509,7 @@ def main():
     args = parser.parse_args()
     executable = args.codex or shutil.which("codex.exe") or shutil.which("codex")
     try:
-        codex = (lambda question: codex_events(executable, question)) if executable else None
+        codex = (lambda question: codex_events(executable, question, model=args.chat_model, effort=args.chat_effort)) if executable else None
         models = {} if args.library_only else configured_models(INSTRUCTIONS, codex, args.claude)
         if args.default:
             if args.default not in models:

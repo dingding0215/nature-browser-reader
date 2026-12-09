@@ -3,8 +3,8 @@
 
   const byId = id => document.getElementById(id);
   const paper = JSON.parse(byId('reader-data').textContent).paper;
-  const session = document.querySelector('meta[name="reader-agent-session"]').content;
-  const ready = Boolean(session) && location.protocol === 'http:' && location.hostname === '127.0.0.1';
+  let session = document.querySelector('meta[name="reader-agent-session"]').content;
+  let ready = Boolean(session) && location.protocol === 'http:' && location.hostname === '127.0.0.1';
   const form = byId('agent-form');
   const input = byId('agent-question');
   const send = byId('agent-send');
@@ -239,7 +239,7 @@
         f.result = await imageFile(f.file);
       } else {
         const data = await encode(f.file);
-        const response = await fetch('/api/prepare', {
+        const response = await connectedFetch('/api/prepare', {
           method:'POST', headers:{'Content-Type':'application/json', 'X-Reader-Session':session},
           body:JSON.stringify({name:f.file.name, data, pages:f.pages, asImages:f.asImages})
         });
@@ -391,7 +391,7 @@
     notice.textContent = tr('翻译中…', 'Translating…');
     let answer = '';
     try {
-      const response = await fetch('/api/translate', {
+      const response = await connectedFetch('/api/translate', {
         method: 'POST', signal: controller.signal,
         headers: {'Content-Type': 'application/json', 'X-Reader-Session': session},
         body: JSON.stringify({model: approved, target: target.value, text: passage}),
@@ -503,7 +503,7 @@
     state(['等待回复…', 'Waiting for a reply…']);
     log.scrollTop = log.scrollHeight;
     try {
-      const response = await fetch('/api/ask', {
+      const response = await connectedFetch('/api/ask', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'X-Reader-Session': session },
         body: JSON.stringify(payload),
@@ -559,6 +559,54 @@
     renderFiles();
   }
   if (ready && !models.length) state(['当前仅启用本机文献库。需要问答时，请配置模型并重新启动服务。', 'Local library only. Configure a model and restart to enable questions.'], true);
+  // Refresh capabilities without discarding notes, attachments or drafts.
+  const loopback = location.protocol === 'http:' && location.hostname === '127.0.0.1';
+  function replaceOptions(list, next, control) {
+    if (JSON.stringify(list) === JSON.stringify(next)) return;
+    const previous = control.value;
+    list.splice(0,list.length,...next);
+    control.replaceChildren(...next.map(m=>new Option(m.label,m.id)));
+    if (next.some(m=>m.id===previous)) control.value=previous;
+    else if(previous) control.selectedIndex=-1;
+  }
+  async function reconnect() {
+    if (!loopback) return false;
+    const response = await fetch('/api/session',{headers:{'X-Reader-Probe':'1'},cache:'no-store',redirect:'error',signal:AbortSignal.timeout(4000)});
+    if (!response.ok) return false;
+    const info = await response.json();
+    if (!info.session || !Array.isArray(info.models) || !Array.isArray(info.translators)) return false;
+    const wasOffline = !ready || !providers.length;
+    session=info.session;
+    ready=true;
+    replaceOptions(models,info.models,picker);
+    replaceOptions(providers,info.translators,translator);
+    byId('agent-offline').hidden=true;
+    byId('agent-online').hidden=false;
+    if (wasOffline && providers.length && dialog.open) {
+      byId('translate-controls').hidden=false;
+      byId('translate-hint').textContent=tr('已连接，请确认译入语言和模型。','Connected. Check the language and model.');
+      notice.textContent='';
+    }
+    if (wasOffline && models.length) state(['已连接阅读服务。','Reader connected.'],false);
+    refreshSend();
+    return true;
+  }
+  async function connectedFetch(url,options) {
+    const sendOnce=()=>fetch(url,{...options,headers:{...options.headers,'X-Reader-Session':session}});
+    const response=await sendOnce();
+    // Only retry a rejected session. Never repeat an accepted model request.
+    if(response.status===403 && await reconnect()) return sendOnce();
+    return response;
+  }
+  if(loopback){
+    const probe=()=>reconnect().catch(()=>false);
+    window.addEventListener('pageshow',probe);
+    window.addEventListener('focus',probe);
+    document.addEventListener('visibilitychange',()=>{if(!document.hidden)probe()});
+    setInterval(()=>{if(!document.hidden && (!ready || !models.length || !providers.length))probe()},8000);
+    probe();
+  }
+
   document.addEventListener('reader:language', localize);
   localize();
 })();
