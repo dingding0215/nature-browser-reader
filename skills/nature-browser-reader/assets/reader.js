@@ -212,6 +212,7 @@
     else target.scrollIntoView({ block: 'start' });
   });
   window.addEventListener('hashchange', () => {
+    if (location.hash === '#quality') return selectTab('quality');
     const id = sourceId(location.hash);
     if (id) goTo(id, { updateAddress: false });
   });
@@ -1404,7 +1405,8 @@
   notes.render();
 
   const initial = sourceId(location.hash);
-  if (initial) requestAnimationFrame(() => goTo(initial, { updateAddress: false }));
+  if (location.hash === '#quality') selectTab('quality');
+  else if (initial) requestAnimationFrame(() => goTo(initial, { updateAddress: false }));
   else {
     const last = store.get(paperKey('position'), null);
     if (typeof last === 'string' && blocks.has(last) && orderIndex.get(last) > 1) {

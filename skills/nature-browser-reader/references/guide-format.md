@@ -78,3 +78,7 @@
 - `storyline.steps[].role` 取 `background`、`context`、`prior`、`gap`、`question`、`approach`、`evidence`、`claim`、`limit` 或 `other`；不写 `label` 时用角色名。
 - `funnel.section` 和 `sections[].id` 必须是 `heading` 块。`template` 可省略；有句式时网页显示“复制”和“仿写”。
 - `related.items[].relation` 取 `same_problem`、`same_method`、`baseline`、`follow_up`、`survey`、`contrast` 或 `other`。`url` 省略时由 DOI 生成；`sources` 可省略。
+
+## 稿件质检
+
+`quality` 字段的写法、五条标准的判定口径和校验规则见[稿件质检](manuscript-check.md)。旧导读没有这个字段时照常生成，面板只显示标准和自动统计。

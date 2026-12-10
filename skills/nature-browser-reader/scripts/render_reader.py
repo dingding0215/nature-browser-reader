@@ -11,6 +11,7 @@ import re
 from urllib.parse import quote
 
 from word_math import TOKEN_RE, math_html
+import manuscript_check
 
 from reader_references import References, author_records, export_fields
 
@@ -19,6 +20,7 @@ TEMPLATE = Path(__file__).resolve().parents[1] / "assets" / "reader.html"
 SCRIPT = TEMPLATE.with_name("reader.js")
 AGENT_SCRIPT = TEMPLATE.with_name("reader_agent.js")
 STUDY_SCRIPT = TEMPLATE.with_name("reader_study.js")
+QUALITY_SCRIPT = TEMPLATE.with_name("reader_quality.js")
 KATEX = TEMPLATE.with_name("katex")
 SOURCE_ID = re.compile(r"[A-Za-z][A-Za-z0-9_-]*")
 PLACEHOLDER = re.compile(r"@@([A-Z_]+)@@")
@@ -1306,6 +1308,9 @@ def render_reader(source_map, guide, source_root=None, shelf_url="", badge="PAPE
         "reviews": review_data(guide),
         "writing": writing_data(guide, blocks),
         "related": related_data(guide, blocks),
+        # Manuscript self-check: the reviewer's judgement from guide.json, plus counts any page can show.
+        "quality": manuscript_check.validate(guide.get("quality"), blocks, evidence, localized, objects),
+        "qualityMetrics": manuscript_check.metrics(source_map),
         "labels": {"roles": STEP_ROLES, "relations": RELATIONS},
     }
     data_json = json.dumps(reader_data, ensure_ascii=False).replace("<", "\\u003c")
@@ -1343,6 +1348,7 @@ def render_reader(source_map, guide, source_root=None, shelf_url="", badge="PAPE
         "READER_SCRIPT": SCRIPT.read_text(encoding="utf-8").replace("</script", "<\\/script"),
         "AGENT_SCRIPT": AGENT_SCRIPT.read_text(encoding="utf-8").replace("</script", "<\\/script"),
         "STUDY_SCRIPT": STUDY_SCRIPT.read_text(encoding="utf-8").replace("</script", "<\\/script"),
+        "QUALITY_SCRIPT": QUALITY_SCRIPT.read_text(encoding="utf-8").replace("</script", "<\\/script"),
     }
     template = TEMPLATE.read_text(encoding="utf-8")
     return PLACEHOLDER.sub(lambda match: content[match[1]], template)
@@ -1449,7 +1455,7 @@ def main():
 
     if args.output.suffix.lower() != ".html":
         parser.error("--output needs an .html file")
-    if args.output.resolve() in {args.source_map.resolve(), args.guide.resolve(), TEMPLATE, SCRIPT, AGENT_SCRIPT, STUDY_SCRIPT}:
+    if args.output.resolve() in {args.source_map.resolve(), args.guide.resolve(), TEMPLATE, SCRIPT, AGENT_SCRIPT, STUDY_SCRIPT, QUALITY_SCRIPT}:
         parser.error("--output must be a separate file")
     try:
         source, guide = read_object(args.source_map), read_object(args.guide)
@@ -1474,6 +1480,12 @@ def main():
         )
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(html, encoding="utf-8")
+        if guide.get("quality") is None:
+            print("Manuscript check: no guide.quality yet. The panel shows the five rules and counts only; "
+                  "see references/manuscript-check.md to add the review.")
+        else:
+            rules = {r["rule"]: r["status"] for r in guide["quality"]["rules"]}
+            print("Manuscript check: " + ", ".join(f"{k} {v}" for k, v in rules.items()))
     except (OSError, ValueError) as error:
         parser.exit(1, f"{error}\n")
     print(args.output)

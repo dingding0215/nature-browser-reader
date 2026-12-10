@@ -1376,5 +1376,390 @@
         }
       ]
     }
+  },
+  "quality": {
+    "scope": {
+      "zh": "全文 3 节、2 张表、1 张示意图和式 (1)。示例是虚构的，按投稿稿件的标准来查。",
+      "en": "All three sections, two tables, one schematic and Eq. (1). The sample is fictional; it is checked as if it were a submission."
+    },
+    "verdict": {
+      "zh": "问题提得具体、方法也简单，但还撑不起一篇论文：没交代别人现在怎么做，也没有真实实验。五条里达到 2 条，部分达到 2 条，实验证据这一条没达到。",
+      "en": "The problem is concrete and the method is simple, but it is not yet a paper: it never says how others handle the gap, and it has no real experiment. Two rules met, two partly met, and the evidence rule not met."
+    },
+    "rules": [
+      {
+        "rule": "story",
+        "status": "partial",
+        "finding": {
+          "zh": "先用越过岩坎的场景讲清出了什么错，再给办法，顺序是对的；但没说清这个错有多严重、别人为什么解决不了。",
+          "en": "It shows what goes wrong (the ledge) before the fix, which is the right order, but not how bad the error is or why existing methods fall short."
+        },
+        "strengths": [
+          {
+            "text": {
+              "zh": "S003 先给一个读者能想象的瞬间，说明沿用旧读数会把缺失藏起来，S004 才给办法。问题在前，方法在后。",
+              "en": "S003 gives a moment readers can picture and shows how reusing the last reading hides the gap; only then does S004 give the fix."
+            },
+            "sources": [
+              "S003",
+              "S004"
+            ]
+          },
+          {
+            "text": {
+              "zh": "S004 最后一句点明好处：事后能看出平滑轨迹靠的是什么信息。",
+              "en": "S004 ends with the payoff: you can tell afterwards what a smooth track relied on."
+            },
+            "sources": [
+              "S004"
+            ]
+          }
+        ],
+        "issues": [
+          {
+            "severity": "major",
+            "text": {
+              "zh": "没讲为什么值得解决。读者不知道藏起来的缺失会让速度错多少、造成什么后果。",
+              "en": "It never says why the problem matters: how wrong the velocity gets, or what that costs."
+            },
+            "fix": {
+              "zh": "在 S003 末尾补一句后果，最好带数字或引文，比如「中断 30 s 时纯惯性速度误差可达……[1]」。",
+              "en": "End S003 with the consequence, ideally with a number or citation, e.g. how far inertial-only velocity drifts in a 30 s outage [1]."
+            },
+            "sources": [
+              "S003"
+            ]
+          },
+          {
+            "severity": "major",
+            "text": {
+              "zh": "没交代现有做法。文中唯一的对比是「沿用上一次读数」，[1–2] 只是综述，读者看不出别人卡在哪里、本文为什么能做到。",
+              "en": "Existing work is missing. The only foil is reusing the last reading, and [1–2] are general reviews, so the reader cannot see where others fall short."
+            },
+            "fix": {
+              "zh": "在 S003 和 S004 之间加一段：现有系统遇到中断通常怎么处理（伪观测、纯推算等），各自缺什么，再说本文针对哪一点。",
+              "en": "Add a paragraph between S003 and S004: how current systems handle outages (pseudo-measurements, dead reckoning), what each lacks, and which gap this work targets."
+            },
+            "sources": [
+              "S002",
+              "S003"
+            ]
+          }
+        ]
+      },
+      {
+        "rule": "thread",
+        "status": "partial",
+        "finding": {
+          "zh": "三个问题都在方法里有对应办法，但只有一个问题在引言里提出过，证据只有假想数字，全文也没有结论节。",
+          "en": "All three problems get a method, but only one is raised in the introduction, the only evidence is hypothetical, and there is no conclusion section."
+        },
+        "strengths": [
+          {
+            "text": {
+              "zh": "方法节三段各对一个问题：跳过更新对应观测缺失，两道检查对应首个读数偏离，两个时间戳对应「恢复」和「接纳」混淆。",
+              "en": "Each method paragraph answers one problem: skipping the update, the two checks, and the two timestamps."
+            },
+            "sources": [
+              "S006",
+              "S007",
+              "S008"
+            ]
+          }
+        ],
+        "issues": [
+          {
+            "severity": "major",
+            "text": {
+              "zh": "第二、三个问题（首个读数可能偏离、两个时刻容易混）到方法节才第一次出现，引言没有预告。",
+              "en": "Problems two and three first appear in the method section; the introduction never sets them up."
+            },
+            "fix": {
+              "zh": "在引言里用一两句把三个问题都点到，后面方法按同样顺序回应。",
+              "en": "Name all three problems in a sentence or two in the introduction, then answer them in the same order."
+            },
+            "sources": [
+              "S004",
+              "S007",
+              "S008"
+            ]
+          },
+          {
+            "severity": "major",
+            "text": {
+              "zh": "没有结论节。S012 只说「还缺真实数据」，没有回到三个问题上作答。",
+              "en": "There is no conclusion. S012 only says real data is missing; it never answers the three problems."
+            },
+            "fix": {
+              "zh": "加一个短结论：每个问题一句话，说清做了什么、证据是什么、还差什么。",
+              "en": "Add a short conclusion: one sentence per problem on what was done, the evidence, and what is still missing."
+            },
+            "sources": [
+              "S012"
+            ]
+          }
+        ]
+      },
+      {
+        "rule": "simplicity",
+        "status": "pass",
+        "finding": {
+          "zh": "方法很简单，每一步都对着一个问题，没有为了显得新而加的模块。",
+          "en": "The method is simple and each step answers one problem; nothing is added for show."
+        },
+        "strengths": [
+          {
+            "text": {
+              "zh": "只有三条规则：没读数就跳过更新、回来先过两道检查、分开记两个时刻。去掉任何一条，都会有一个问题没人管。",
+              "en": "Just three rules; drop any one and a stated problem goes unanswered."
+            },
+            "sources": [
+              "S006",
+              "S007",
+              "S008"
+            ]
+          },
+          {
+            "text": {
+              "zh": "检查用的是常见的新息门限（式 1），没有另造复杂判据。",
+              "en": "The check uses a standard innovation gate (Eq. 1) rather than new machinery."
+            },
+            "sources": [
+              "E001",
+              "S007"
+            ]
+          }
+        ],
+        "issues": [
+          {
+            "severity": "minor",
+            "text": {
+              "zh": "式 (1) 出现了，但阈值 γ 怎么取没说，读者会怀疑它是不是只是摆个公式。",
+              "en": "Eq. (1) appears without saying how γ is chosen, so it can look decorative."
+            },
+            "fix": {
+              "zh": "给出 γ 的取法（例如按卡方分布 95% 分位），或者说明为什么暂不定。",
+              "en": "State how γ is chosen (e.g. the 95 % chi-square quantile) or why it is left open."
+            },
+            "sources": [
+              "S007"
+            ]
+          }
+        ]
+      },
+      {
+        "rule": "evidence",
+        "status": "fail",
+        "finding": {
+          "zh": "没有一组实验在回答「贴标签有没有用」或「恢复规则好不好」。两张表都是假想数字，正文也从没提到任何一张图表。",
+          "en": "No experiment answers whether the labels help or whether the recovery rule works. Both tables are hypothetical and the text never mentions any figure or table."
+        },
+        "strengths": [
+          {
+            "text": {
+              "zh": "S011 把两个要看的指标分开：中断时漂了多少、恢复后多久用上新读数，各回答一个问题。",
+              "en": "S011 separates two measures, drift during the gap and recovery time, each answering one question."
+            },
+            "sources": [
+              "S011"
+            ]
+          }
+        ],
+        "issues": [
+          {
+            "severity": "major",
+            "text": {
+              "zh": "核心论点没有证据。S010–S012 描述的是「将来可以做的验证」，S012 自己也承认还不能谈精度或改进。",
+              "en": "The main claim has no evidence. S010–S012 describe a future validation, and S012 admits no accuracy or improvement can be claimed."
+            },
+            "fix": {
+              "zh": "把 S010 的回放真的做一遍：在真实记录里人为遮掉一段 DVL，和「沿用旧读数」对比中断期速度误差和恢复等待时间。",
+              "en": "Run the replay in S010: mask a DVL window in real logs and compare gap-time velocity error and recovery delay against reusing the last reading."
+            },
+            "sources": [
+              "S010",
+              "S011",
+              "S012"
+            ]
+          },
+          {
+            "severity": "major",
+            "text": {
+              "zh": "图 1、表 1、表 2 在正文里都没被引用，读者不知道它们各要证明什么。表 2 的时间构成也没有对应任何论点。",
+              "en": "Figure 1 and Tables 1–2 are never cited, so their purpose is unclear; Table 2 backs no claim."
+            },
+            "fix": {
+              "zh": "在 S008 里写「如表 1 所示……」，把表 1 和图 1 挂到「两个时刻要分开记」上；表 2 要么删掉，要么用它支撑 S011 的「中断越长漂得越多」。",
+              "en": "Cite Table 1 and Figure 1 in S008 for the two-timestamp claim; drop Table 2 or use it for S011’s drift claim."
+            },
+            "sources": [
+              "S008",
+              "S013",
+              "S014"
+            ]
+          }
+        ]
+      },
+      {
+        "rule": "readability",
+        "status": "pass",
+        "finding": {
+          "zh": "外行也能看懂：先给场景，缩写第一次出现都展开了，句子短。只有一两个术语没解释。",
+          "en": "An outsider can follow it: a concrete scene, abbreviations spelled out, short sentences. One or two terms go unexplained."
+        },
+        "strengths": [
+          {
+            "text": {
+              "zh": "ROV、DVL 第一次出现都写了全称，并用一句话说清 DVL 测什么。",
+              "en": "ROV and DVL are spelled out at first use, with one sentence on what a DVL measures."
+            },
+            "sources": [
+              "S002"
+            ]
+          },
+          {
+            "text": {
+              "zh": "用「越过岩坎」这样的画面讲问题，比抽象地说「观测缺失」好懂。",
+              "en": "A picture like crossing a ledge is easier than saying “missing observations”."
+            },
+            "sources": [
+              "S003"
+            ]
+          }
+        ],
+        "issues": [
+          {
+            "severity": "minor",
+            "text": {
+              "zh": "「bottom lock（底锁）」和「propagate its estimate」直接拿来用，没解释。",
+              "en": "“Bottom lock” and “propagate its estimate” are used without explanation."
+            },
+            "fix": {
+              "zh": "第一次出现时加半句：「测速仪能稳定收到海底回声（底锁）」「只靠惯性测量往前推算」。",
+              "en": "Add a half sentence at first use: the DVL hears the seabed steadily (bottom lock); keep estimating from inertial data alone."
+            },
+            "sources": [
+              "S002"
+            ]
+          }
+        ]
+      }
+    ],
+    "chain": [
+      {
+        "question": {
+          "zh": "沿用旧读数会把缺失藏起来",
+          "en": "Reusing the last reading hides the gap"
+        },
+        "intro": [
+          "S003"
+        ],
+        "method": [
+          "S004",
+          "S006"
+        ],
+        "evidence": [],
+        "conclusion": [],
+        "note": {
+          "zh": "只有这个问题在引言里提出过。",
+          "en": "The only problem raised in the introduction."
+        }
+      },
+      {
+        "question": {
+          "zh": "读数回来时，第一个可能偏得很远",
+          "en": "The first reading after the gap may be far off"
+        },
+        "intro": [
+          "S007"
+        ],
+        "method": [
+          "S007",
+          "E001"
+        ],
+        "evidence": [
+          "S013"
+        ],
+        "conclusion": [],
+        "note": {
+          "zh": "到方法节才第一次提出；证据是假想数字。",
+          "en": "First raised in the method; the evidence is hypothetical."
+        }
+      },
+      {
+        "question": {
+          "zh": "「仪器恢复」和「读数被用上」容易混",
+          "en": "“Instrument back” and “reading used” get mixed up"
+        },
+        "intro": [
+          "S008"
+        ],
+        "method": [
+          "S008"
+        ],
+        "evidence": [
+          "S013",
+          "S014"
+        ],
+        "conclusion": [],
+        "note": {
+          "zh": "到方法节才第一次提出。",
+          "en": "First raised in the method."
+        }
+      }
+    ],
+    "experiments": [
+      {
+        "item": {
+          "zh": "表 1 恢复情境",
+          "en": "Table 1, recovery cases"
+        },
+        "asks": {
+          "zh": "底锁恢复后，要等多久才有读数通过检查？",
+          "en": "How long after bottom lock returns until a reading passes?"
+        },
+        "supports": {
+          "zh": "S008：两个时刻要分开记",
+          "en": "S008: log the two times separately"
+        },
+        "status": "weak",
+        "sources": [
+          "S013",
+          "S008"
+        ]
+      },
+      {
+        "item": {
+          "zh": "图 1 时间线",
+          "en": "Figure 1, timeline"
+        },
+        "asks": {
+          "zh": "有效观测、纯惯性区间和下一次接纳怎样排在时间轴上？",
+          "en": "How do valid readings, the inertial-only span and the next accepted reading line up?"
+        },
+        "supports": {
+          "zh": "S008 的概念示意",
+          "en": "Illustrates S008"
+        },
+        "status": "weak",
+        "sources": [
+          "C001"
+        ]
+      },
+      {
+        "item": {
+          "zh": "表 2 时间构成",
+          "en": "Table 2, time budget"
+        },
+        "asks": {
+          "zh": "每次 120 秒里有多少时间只靠惯性？",
+          "en": "How much of each 120 s run is inertial-only?"
+        },
+        "status": "orphan",
+        "sources": [
+          "S014"
+        ]
+      }
+    ]
   }
 }

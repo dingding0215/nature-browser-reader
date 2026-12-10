@@ -206,7 +206,7 @@ def report(plan):
         lines.append(f"正文翻译另需约 {plan['estimate']['translation_tokens'] / 1000:.0f}k，可交给轻量模型。")
     if plan["already_written"]:
         lines.append(f"已有讲解 {len(plan['already_written'])} 段会直接沿用，不再重写。")
-    extra = [n for n, on in (("写作拆解", plan["writing"]), ("同类论文对比", plan["related"]), ("审稿核对点", plan["review"])) if on]
+    extra = [n for n, on in (("写作拆解", plan["writing"]), ("同类论文对比", plan["related"]), ("审稿核对点和稿件质检", plan["review"])) if on]
     lines.append("会附带：" + ("、".join(extra) if extra else "只有导读和逐段讲解") + f"。正文翻译：{ {'none': '不预翻，读时划线翻译', 'key': '只译重点章节', 'full': '全文翻译'}[plan['translation']] }。")
     return "\n".join(lines)
 

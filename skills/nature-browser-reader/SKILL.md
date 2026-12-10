@@ -34,6 +34,10 @@ description: Build a browser paper reader from PDF, DOCX (MathType and Word equa
 
 划线翻译独立于正文预翻。选中文字或点已有高亮，再点「翻译」。首次确认目标语言和模型，后续可改选。用[本机服务](references/agent-chat.md)提供即时翻译、划线提问和附件问答。按确认结果设置翻译专用模型，单独说明问答使用哪个模型。离线页可查看已有整段对照。不要把密钥写入页面或交付文件。若无法长期运行服务，交付离线 HTML 和启动办法。旧网页要重新渲染并重启服务，保持论文标识、段落 ID 和端口以便沿用笔记。
 
+## 稿件质检
+
+用户要审稿、自查稿件或选了「审稿」阅读方式时（默认也做），按[稿件质检](references/manuscript-check.md)写 `guide.json` 的 `quality`：先讲为什么再讲怎么做、主线贯穿、不堆复杂度、实验即证据、降低理解成本五条逐条给出达到与否、段落依据和可照做的改法，并画证据链（引言问题 → 方法 → 实验 → 结论）和图表—论点表。先运行 `python scripts/manuscript_check.py --source-map … --pack quality_pack.md`，只读这份审阅材料，按编号回原文核对。只依据原文判断，不替作者补数据或文献。交付时打开侧栏「质检」，核对五个色块、红色断链格和出处跳转。
+
 ## 本机文献库
 
 按[文献库与旧数据迁移](references/library.md)将新阅读器登记到读者的本机库。只查资料时用 `serve_reader.py --reader 文件 --library-only`，无需模型。已启用问答或划线翻译的同一服务也会归档。交付文献库链接与离线网页，说明旧浏览器数据的导入方式。用户要求只给离线文件时尊重该选择。私人库始终独立于 Skill 和公开示例。

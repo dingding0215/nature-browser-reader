@@ -616,6 +616,68 @@
     .study-subhead { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin: 26px 0 12px; font-size: .98rem; font-weight: 750; }
     .study-subhead small { font-weight: 500; font-size: .76rem; color: var(--faint); }
 
+    /* ---------- manuscript self-check ---------- */
+    .qc-summary { margin-block-end: 14px; }
+    .qc-verdict { font: 600 1.02rem/1.6 var(--zh-serif); color: var(--ink); margin-block-end: 6px; }
+    html[data-language="en"] .qc-verdict { font-family: var(--serif); }
+    html[data-language="bi"] .qc-verdict [data-content-lang="en"] { display: block; margin-block-start: 4px; font: .86rem/1.6 var(--serif); color: var(--muted); }
+    .qc-scope { font-size: .76rem; color: var(--faint); }
+    .qc-progress { color: var(--ink-2); font-weight: 650; }
+    .qc-score { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 6px; margin-block-end: 12px; }
+    .qc-score-item { display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: 7px; row-gap: 1px; padding: 9px 10px; border: 1px solid var(--line); border-radius: var(--r-m); background: var(--raised); text-align: start; }
+    .qc-score-item:hover { border-color: var(--line-2); }
+    .qc-score-name { font-size: .78rem; font-weight: 700; line-height: 1.35; color: var(--ink); }
+    .qc-score-status { grid-column: 2; font-size: .72rem; color: var(--muted); }
+    .qc-dot { grid-row: span 2; width: 10px; height: 10px; border-radius: 50%; background: var(--line-2); }
+    .qc-score-item[data-status="pass"] .qc-dot, .qc-badge[data-status="pass"]::before { background: var(--s3); }
+    .qc-score-item[data-status="partial"] .qc-dot, .qc-badge[data-status="partial"]::before { background: var(--minor); }
+    .qc-score-item[data-status="fail"] .qc-dot, .qc-badge[data-status="fail"]::before { background: var(--major); }
+    .qc-score-item[data-status="partial"] .qc-score-status { color: var(--minor); }
+    .qc-score-item[data-status="fail"] .qc-score-status { color: var(--major); font-weight: 700; }
+    .qc-badge { display: inline-flex; align-items: center; gap: 6px; flex: none; height: 24px; padding: 0 10px; border-radius: var(--pill); background: var(--panel); font-size: .74rem; font-weight: 700; color: var(--ink-2); white-space: nowrap; }
+    .qc-badge::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--line-2); }
+    .qc-rule[data-status="fail"] { border-color: color-mix(in srgb, var(--major) 35%, var(--line)); }
+    .qc-rule > summary h3 { display: flex; align-items: baseline; gap: 2px; }
+    .qc-no { display: inline-grid; place-items: center; min-width: 22px; height: 22px; margin-inline-end: 8px; border-radius: 50%; border: 1.5px solid var(--accent); color: var(--accent); font-size: .7rem; font-weight: 800; }
+    .qc-asked { margin-block-end: 12px; padding: 10px 12px; border-radius: var(--r-m); background: var(--analogy-bg); font-size: .82rem; line-height: 1.65; }
+    .qc-asked b { display: block; font-size: .74rem; color: var(--ink-2); margin-block-end: 2px; }
+    .qc-asked ul { margin: 0 0 4px; padding-inline-start: 1.2em; }
+    .qc-asked p { color: var(--muted); font-size: .78rem; }
+    .qc-block { margin-block: 14px 4px; }
+    .qc-block h4 { margin: 0 0 8px; font-size: .84rem; font-weight: 750; }
+    .qc-good, .qc-issues { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+    .qc-good > li { padding-inline-start: 12px; border-inline-start: 3px solid color-mix(in srgb, var(--s3) 60%, transparent); }
+    .qc-issue { padding: 10px 12px; border: 1px solid var(--line); border-inline-start: 3px solid var(--minor); border-radius: 0 var(--r-m) var(--r-m) 0; }
+    .qc-issue[data-severity="major"] { border-inline-start-color: var(--major); }
+    .qc-issue.is-done { opacity: .55; }
+    .qc-issue.is-done .step-body { text-decoration: line-through; text-decoration-color: var(--faint); }
+    .qc-issue-head { display: flex; justify-content: space-between; align-items: center; margin-block-end: 4px; }
+    .qc-sev { font-size: .7rem; font-weight: 750; color: var(--minor); }
+    .qc-issue[data-severity="major"] .qc-sev { color: var(--major); }
+    .qc-done { display: inline-flex; align-items: center; gap: 5px; font-size: .74rem; color: var(--muted); }
+    .qc-done input { accent-color: var(--accent); }
+    .qc-fix { margin-block-start: 6px; padding: 8px 10px; border-radius: var(--r-s); background: var(--accent-soft); font-size: .84rem; line-height: 1.65; }
+    .qc-fix b { display: block; font-size: .72rem; color: var(--accent); margin-block-end: 2px; }
+    .qc-fix > [data-content-lang] { display: block; }
+    html[data-language="bi"] .qc-fix > [data-content-lang] + [data-content-lang] { margin-block-start: 3px; color: var(--muted); }
+    .qc-matrix { width: 100%; border-collapse: collapse; font-size: .8rem; line-height: 1.55; }
+    .qc-matrix th, .qc-matrix td { padding: 7px 8px; border-block-end: 1px solid var(--line); text-align: start; vertical-align: top; }
+    .qc-matrix thead th { font-size: .74rem; color: var(--muted); border-block-end-color: var(--line-2); white-space: nowrap; }
+    .qc-matrix tbody th { font-weight: 650; min-width: 9em; }
+    .qc-matrix tbody th small { display: block; margin-block-start: 3px; font-weight: 500; color: var(--faint); font-size: .74rem; }
+    .qc-matrix tbody th > [data-content-lang] { display: block; }
+    html[data-language="bi"] .qc-matrix tbody th > [data-content-lang] + [data-content-lang] { color: var(--muted); font-weight: 500; }
+    .qc-matrix .source-links { margin: 0; }
+    .qc-matrix td.is-gap { background: color-mix(in srgb, var(--major) 9%, transparent); }
+    .qc-gap { color: var(--major); font-weight: 700; font-size: .76rem; }
+    .qc-exp { font-size: .74rem; font-weight: 700; white-space: nowrap; color: var(--s3); }
+    .qc-exp[data-status="weak"] { color: var(--minor); }
+    .qc-exp[data-status="orphan"] { color: var(--major); }
+    .qc-metrics { margin-block-start: 12px; padding: 9px 12px; border: 1px dashed var(--line-2); border-radius: var(--r-m); font-size: .8rem; line-height: 1.6; color: var(--muted); }
+    .qc-metrics b { display: block; font-size: .72rem; color: var(--ink-2); }
+    .qc-metrics ul { margin: 4px 0 0; padding-inline-start: 1.1em; }
+    .qc-metrics li .source-links { display: inline-flex; margin: 0 0 0 6px; vertical-align: middle; }
+
     /* ---------- desktop: page + panel + rail ---------- */
     @media (min-width: 900px) {
       body { display: flex; flex-direction: column; height: 100vh; height: 100dvh; overflow: hidden; }
@@ -651,7 +713,7 @@
         position: fixed; z-index: 26; inset: auto 0 0 0; justify-content: space-around; gap: 0; padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
         background: color-mix(in srgb, var(--raised) 92%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-block: 1px solid var(--line) 0;
       }
-      .guide-tabs [role="tab"] { min-width: 44px; flex: 1 1 0; padding: 6px 0 4px; }
+      .guide-tabs [role="tab"] { min-width: 38px; flex: 1 1 0; padding: 6px 0 4px; }
       html:not(.sheet-open) .guide-tabs [role="tab"][aria-selected="true"] { background: transparent; color: var(--muted); }
       .guide { background: none; }
       .guide-inner {
@@ -796,6 +858,9 @@
         <button type="button" role="tab" id="tab-refs" data-panel="refs" aria-controls="panel-refs" aria-selected="false" tabindex="-1" title="参考文献 / References (8)">
           <svg class="i" viewBox="0 0 20 20" aria-hidden="true"><path d="M7 4H3v12h4M13 4h4v12h-4M8.5 8l1.8-1.3V14"/></svg>
           <span data-ui="zh">引文</span><span data-ui="en">Refs</span></button>
+        <button type="button" role="tab" id="tab-quality" data-panel="quality" aria-controls="panel-quality" aria-selected="false" tabindex="-1" title="稿件质检 (9)">
+          <svg class="i" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3.5h7l3 3v10H5z"/><path d="M12 3.5v3h3"/><path d="m7.5 11.5 1.8 1.8 3.4-3.6"/></svg>
+          <span data-ui="zh">质检</span><span data-ui="en">Check</span><span class="tab-count" id="quality-count"></span></button>
       </div>
       <div class="guide-inner">
         <div id="panel-refs" role="tabpanel" aria-labelledby="tab-refs" tabindex="0" hidden></div>
@@ -843,6 +908,12 @@
             <p><span data-ui="zh">从本文贡献和研究缺口出发，结合相近论文，挑一个方向和 AI 讨论。</span><span data-ui="en">Explore contributions, gaps and related work, then discuss a possible study.</span></p></div>
             <button type="button" class="icon-button sheet-close" data-close-sheet title="收起">✕</button></header>
           <div id="related-root"></div>
+        </div>
+        <div id="panel-quality" role="tabpanel" aria-labelledby="tab-quality" tabindex="0" hidden>
+          <header class="panel-head"><div><h2><span data-ui="zh">稿件质检</span><span data-ui="en">Manuscript check</span></h2>
+            <p><span data-ui="zh">按审稿人最在意的五条标准逐条查：达到了没有、依据在哪段、怎么改。</span><span data-ui="en">Five things reviewers care about, checked one by one: met or not, where the evidence is, and how to fix it.</span></p></div>
+            <button type="button" class="icon-button sheet-close" data-close-sheet title="收起">✕</button></header>
+          <div id="quality-root"></div>
         </div>
         <div id="panel-notes" role="tabpanel" aria-labelledby="tab-notes" tabindex="0" hidden>
           <header class="panel-head"><div><h2><span data-ui="zh">我的笔记</span><span data-ui="en">My notes</span></h2>
@@ -931,7 +1002,7 @@
         <dt><kbd>J</kbd> <kbd>K</kbd></dt><dd><span data-ui="zh">下一段、上一段</span><span data-ui="en">Next, previous passage</span></dd>
         <dt><kbd>/</kbd></dt><dd><span data-ui="zh">搜索全文</span><span data-ui="en">Search</span></dd>
         <dt><kbd>T</kbd></dt><dd><span data-ui="zh">打开目录</span><span data-ui="en">Contents</span></dd>
-        <dt><kbd>1</kbd>–<kbd>8</kbd></dt><dd><span data-ui="zh">切换右侧的功能</span><span data-ui="en">Switch side panels</span></dd>
+        <dt><kbd>1</kbd>–<kbd>9</kbd></dt><dd><span data-ui="zh">切换右侧的功能</span><span data-ui="en">Switch side panels</span></dd>
         <dt><kbd>L</kbd></dt><dd><span data-ui="zh">在对照、中文、英文之间切换</span><span data-ui="en">Cycle languages</span></dd>
         <dt><kbd>N</kbd></dt><dd><span data-ui="zh">给正在读的段落记笔记</span><span data-ui="en">Note on the current passage</span></dd>
         <dt><kbd>F</kbd></dt><dd><span data-ui="zh">只看正文</span><span data-ui="en">Text only</span></dd>
@@ -992,6 +1063,7 @@
   <script>@@EXPORT_SCRIPT@@</script>
   <script>@@AGENT_SCRIPT@@</script>
   <script>@@STUDY_SCRIPT@@</script>
+  <script>@@QUALITY_SCRIPT@@</script>
   <script>@@GALLERY_SCRIPT@@</script>
   <script>@@LIBRARY_SCRIPT@@</script>
   <script>@@REF_SCRIPT@@</script>
